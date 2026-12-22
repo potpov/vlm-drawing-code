@@ -1,0 +1,38 @@
+# SFT MANIFEST — what `whiteboard-sft --data_path` reads.
+#
+# Each entry points at a `<split>_indexes.json`, the index of pre-tokenized samples that
+# `whiteboard/data/dataloader.py:PTDataset` loads. Build them first, either by generating the
+# tree (`whiteboard-generate --data_config configs/data/train_mixture.yaml ...`) or by
+# materializing the published Hugging Face dataset (`scripts/prepare_data.py`).
+#
+# Two placeholders are filled at load time by `whiteboard.paths.resolve`:
+#   {data_root}    $WBAI_DATA_ROOT, else <repo>/data
+#   {model_class}  the --model_class you pass; one tokenized tree per model family, because
+#                  two families' token ids mean different tokens with no error raised
+#
+# `metric_for_best_model` selects the checkpoint: the digit family is the hardest of the three
+# and its eval loss is the most informative single signal.
+metric_for_best_model: eval_digit_task_mixed_loss
+
+Train:
+  trace_polygons:       "{data_root}/training_tasks/{model_class}/trace_polygon_randomCenter/train_indexes.json"
+  trail:                "{data_root}/training_tasks/{model_class}/connect_the_dots/train_indexes.json"
+  colored_polygon_copy: "{data_root}/training_tasks/{model_class}/colored_polygon_copy/train_indexes.json"
+  colored_curves:       "{data_root}/training_tasks/{model_class}/colored_curves_copy/train_indexes.json"
+  digit_task_mixed:     "{data_root}/training_tasks/{model_class}/digit_task_mixed/train_indexes.json"
+  place_one_digit:      "{data_root}/training_tasks/{model_class}/place_one_digit/train_indexes.json"
+  place_next_digit:     "{data_root}/training_tasks/{model_class}/place_next_digit/train_indexes.json"
+
+Validation:
+  trace_polygons:       "{data_root}/training_tasks/{model_class}/trace_polygon_randomCenter/validation_indexes.json"
+  trail:                "{data_root}/training_tasks/{model_class}/connect_the_dots/validation_indexes.json"
+  colored_polygon_copy: "{data_root}/training_tasks/{model_class}/colored_polygon_copy/validation_indexes.json"
+  colored_curves:       "{data_root}/training_tasks/{model_class}/colored_curves_copy/validation_indexes.json"
+  digit_task_mixed:     "{data_root}/training_tasks/{model_class}/digit_task_mixed/validation_indexes.json"
+  place_one_digit:      "{data_root}/training_tasks/{model_class}/place_one_digit/validation_indexes.json"
+  place_next_digit:     "{data_root}/training_tasks/{model_class}/place_next_digit/validation_indexes.json"
+
+# Empty on purpose. A non-empty Test section registers the in-training evaluation callback,
+# which renders and scores predictions every eval step and makes SFT several times slower.
+# Benchmark checkpoints afterwards with `whiteboard-benchmark` instead.
+Test:

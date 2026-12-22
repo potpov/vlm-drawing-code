@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=wbai-benchmark
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=128G
+#SBATCH --time=10:00:00
+#SBATCH --output=%x-%j.out
+#
+# Run the nine-column benchmark on any model: one of ours, a raw open-weights backbone, or a
+# commercial API model. This is the script you want if you are comparing against the paper.
+#
+#   source env/cluster.sh
+#   MODEL_PATH=sketchingsquad/whiteboard-qwen3-vl-32b \
+#     sbatch $(sbatch_common_args "$GRES_BENCH") --output="$LOGDIR/%x-%j.out" slurm/03_benchmark.sbatch
+#
+# WHAT IT NEEDS ON DISK: the raw benchmark layer only, which is a few MB.
+#   python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+#       --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only
+#
+# EVAL_SAMPLES defaults to 114, which is the whole benchmark. A smaller value TRUNCATES five of
+# the nine columns (the cap can only lower a per-task count, never raise it), so numbers from a
+# smaller value are not comparable with the paper. Lower it only for a smoke test.
+#
+# TWO COLUMNS CALL A PAID API. text_instructed_shapes and functions are graded by a VLM judge
+# over OPENAI_API_KEY -- roughly 150 judged samples per run, on your account. Set
+# SKIP_JUDGE_TASKS=1 to run the seven free columns only.
+#
+# WITHOUT WANDB (the default) results land in
+#   $WBAI_OUTPUT_ROOT/<project>/<run_name>/predictions/<mode>__<task>.jsonl   per-sample
+#   $WBAI_OUTPUT_ROOT/<project>/<run_name>/metrics.json                       per-task scores
+# Set WANDB_MODE=online in env/cluster.local.sh to log there instead, with rendered images.
+#
+# MEASURED COST: 1-7 h at TP4 on H100 for a 32B model over all nine columns.
+set -euo pipefail
+
+cd "${SLURM_SUBMIT_DIR:-$PWD}"
+# Site settings first, defaults second: both use ${VAR:-...}, so precedence runs
+# submit-time environment > env/cluster.local.sh > env/cluster.sh defaults.
+[[ -f env/cluster.local.sh ]] && source env/cluster.local.sh
+source env/cluster.sh
+
+# Must run before anything imports vLLM: on a recent driver the forward-compat libcuda that
+# vLLM's images prepend to LD_LIBRARY_PATH kills every worker with CUDA Error 803.
+wbai_autoprobe_cuda_compat
+
+# As in 02_distill.sbatch: keep the current interpreter if it already has vLLM (the container
+# case), otherwise activate the eval environment.
+if ! python -c "import vllm" 2>/dev/null; then
+    [[ -f "$CONDA_SH" ]] && source "$CONDA_SH" && conda activate "${WBAI_EVAL_ENV:-$WBAI_ENV}"
+fi
+
+# The benchmark serves the model with vLLM, which lives in the EVAL environment
+# (environment-eval.yml) or in containers/Dockerfile.eval -- not in the training env, whose
+# torch version vLLM cannot share. Fail now rather than after the data loads.
+if ! python -c "import vllm" 2>/dev/null; then
+    echo "ERROR: vLLM is not importable in $(python -c 'import sys;print(sys.executable)')." >&2
+    echo "       Create the eval env (conda env create -f environment-eval.yml) and set" >&2
+    echo "       WBAI_EVAL_ENV=whiteboardai-eval, or run containers/Dockerfile.eval." >&2
+    exit 1
+fi
+
+MODEL_PATH="${MODEL_PATH:?set MODEL_PATH: a HF repo id, a local checkpoint, or a commercial model name}"
+MODEL_CLASS="${MODEL_CLASS:-Qwen3-VL-Instruct}"
+DATA="${DATA:-configs/manifests/table1.yaml}"
+if [[ "${SKIP_JUDGE_TASKS:-0}" == "1" && "$DATA" == "configs/manifests/table1.yaml" ]]; then
+    DATA=configs/manifests/table1_no_judge.yaml
+fi
+RUN_NAME="${RUN_NAME:-bench_$(basename "$MODEL_PATH")_$(date +%m%d_%H%M)}"
+EVAL_SAMPLES="${EVAL_SAMPLES:-114}"
+TP="${TP:-$(nvidia-smi -L | wc -l)}"
+
+if [[ "$EVAL_SAMPLES" -lt 114 ]]; then
+    echo "WARNING: EVAL_SAMPLES=$EVAL_SAMPLES truncates five of the nine columns;" >&2
+    echo "         these numbers are NOT comparable with the paper (needs >= 114)." >&2
+fi
+
+echo "model : $MODEL_PATH ($MODEL_CLASS)"
+echo "data  : $DATA"
+echo "run   : $RUN_NAME   eval_samples=$EVAL_SAMPLES   tensor_parallel=$TP"
+echo "out   : $WBAI_OUTPUT_ROOT"
+
+srun whiteboard-benchmark \
+    --model_path "$MODEL_PATH" \
+    --model_class "$MODEL_CLASS" \
+    --data_path "$DATA" \
+    --run_name "$RUN_NAME" \
+    --save_dir "$WBAI_OUTPUT_ROOT" \
+    --eval_samples "$EVAL_SAMPLES" \
+    --use_vllm_offline true \
+    --vllm_tensor_parallel_size "$TP" \
+    "$@"

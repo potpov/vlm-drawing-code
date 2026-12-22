@@ -1,0 +1,87 @@
+# THE BENCHMARK — all nine paper columns, at the sizes the paper reports, in ONE tree.
+#
+# Upstream these nine columns were spread across four generated trees (`benchmark`,
+# `benchmark_large`, `benchmark_xl`, `benchmark_sc_setH`) because each was grown at a different
+# time. The release collapses them: this config produces every column at its published size, so
+# `configs/manifests/table1.yaml` reads one folder.
+#
+#   column                         key                             n
+#   -----------------------------  ------------------------------  ---
+#   Complex-figure Copying         trace_complex_bender              8   (pool-capped)
+#                                  trace_complex_osterrieth         11   (pool-capped)
+#   Shape Completion               complete_polygon                100
+#   Draw Objects                   draw_common_objects             100
+#   Shape Arrangement              shape_arrangements              100
+#   Sketch Completion              sketch_completion               114   (Set H, curated)
+#   Sketch Completion w/ Points    sketch_completion_with_points   114   (Set H, same samples)
+#   Text-Instructed Shapes         text_instructed_shapes          100
+#   Functions                      plot_functions                   50
+#                                                                  ---
+#                                                                  697
+#
+# Generate with:  whiteboard-generate --model_class Qwen3-VL-Instruct --data_config configs/data/benchmark.yaml
+# CPU only, minutes. Two tasks pull from the Hugging Face Hub the first time:
+# `sketchingsquad/TU_partial` (sketch completion) and `sketchingsquad/QuickdrawHDexamples`
+# (draw objects).
+
+folder: benchmark
+
+# --- Chamfer columns -------------------------------------------------------------------
+# Both complex-figure tasks are capped by their source pool in assets/complex_figures/:
+# 9 Bender and 12 Osterrieth figures, with 1.json reserved as the few-shot example. Asking
+# for more than the pool holds is harmless; you get 8 and 11.
+trace_complex_bender:
+  train: 0
+  validation: 0
+  test: 20
+
+trace_complex_osterrieth:
+  train: 0
+  validation: 0
+  test: 20
+
+# --- Accuracy columns ------------------------------------------------------------------
+# Fully procedural (generate_random_polygons, 3-8 sides); the draw is sequential off the
+# seeded RNG, so a larger `test` is a strict superset of a smaller one.
+complete_polygon:
+  train: 0
+  validation: 0
+  test: 100
+
+shape_arrangements:
+  train: 0
+  validation: 0
+  test: 100
+
+draw_common_objects:
+  test_samples_per_category: 1
+  num_categories: 100          # QuickdrawHDexamples holds 345 categories
+
+# `test` takes the head of the seeded permutation and `test_tail_extra` appends the tail, so
+# the historical 30 survive unchanged as the head of the 100. No new shape, location or prompt
+# family is introduced, so the judge prompts need no change.
+text_instructed_shapes:
+  test: 30
+  test_tail_extra: 70
+
+plot_functions:
+  train: 0
+  validation: 0
+  test: 50
+
+# --- Sketch completion: Set H, 38 classes x 3 = 114 ------------------------------------
+# Membership is PINNED by sample_id in the curated file, not drawn at random, so the set is
+# reproducible from the same TU_partial cache. Both tasks use the identical samples; the only
+# difference is that `_with_points` also gives the partial sketch as <path> text in the
+# preamble, so "context as coordinates" vs "context as pixels" is the only variable.
+sketch_completion:
+  test_samples_per_category: 3
+  num_categories: 38
+  train_samples_per_category: 0
+  curated_samples_file: assets/curated/sketch_completion_setH_final.json
+
+sketch_completion_with_points:
+  test_samples_per_category: 3
+  num_categories: 38
+  train_samples_per_category: 0
+  curated_samples_file: assets/curated/sketch_completion_setH_final.json

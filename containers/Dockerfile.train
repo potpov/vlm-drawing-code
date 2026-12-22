@@ -1,0 +1,76 @@
+# Training image: on-policy distillation.
+#
+#   docker build -f containers/Dockerfile.train -t whiteboardai-train .
+#
+# SFT DOES NOT NEED THIS IMAGE. The paper's SFT ran in a host conda env on torch 2.8 -- that is
+# environment.yml plus requirements/train.txt, and slurm/01_sft.sbatch expects exactly that.
+# This image reproduces the DISTILLATION container, which is a different stack: Ubuntu 22.04,
+# CUDA 13.0.2, Python 3.12, torch 2.11.0+cu130, vLLM 0.20.1, trl from main. The versions come
+# from reading that image, not from a resolve.
+#
+# An earlier version of this file installed torch 2.8.0 from the cu128 index "so nothing
+# downgrades it later" and then installed vLLM 0.20.1 -- which hard-pins torch==2.11.0 and
+# therefore replaced it. The resulting image matched neither the SFT env nor the distillation
+# one. The assertion at the bottom now fails the build if that happens again.
+#
+# THE trl PIN IS THE POINT OF THIS FILE. On-policy distillation uses
+# `trl.experimental.distillation`, which is experimental and has changed since the paper's runs.
+# The paper's container installed trl from the main branch on 2026-05-30 without recording a
+# commit. We recovered it by comparing the three distillation source files in the original image
+# byte-for-byte against the trl history: they are identical to e8389e5 ("Update vLLM version
+# support to 0.19.0", 2026-05-29), and that is what is pinned below. The image reports itself as
+# trl 1.6.0.dev0, which is what main called itself at that commit.
+#
+# The tagged release trl==1.6.0 also ships experimental/distillation and will run, but it is NOT
+# the same code: VLLMGeneration lost its is_fsdp_enabled argument, the Liger JSD path was
+# reworked around _ForwardRedirection, and batchmean gained a nan guard. The paper's settings
+# (--beta 0 --loss_top_k 16) do not take the Liger path, so 1.6.0 is a reasonable choice for new
+# work -- but pin the commit to reproduce the published numbers.
+FROM nvidia/cuda:13.0.2-cudnn-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# devel, not runtime: deepspeed and flash-attn compile against nvcc at install time.
+# Python 3.12 is not in Ubuntu 22.04's own archive; deadsnakes carries it.
+RUN apt-get update && apt-get install -y --no-install-recommends software-properties-common \
+    && add-apt-repository -y ppa:deadsnakes/ppa \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        python3.12 python3.12-dev python3.12-venv python3-pip git curl ca-certificates \
+        libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 libffi-dev \
+        fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 1
+
+RUN python3 -m pip install --upgrade pip setuptools wheel
+
+WORKDIR /opt/whiteboardai
+# Do NOT install torch first. requirements/distill.txt pulls vLLM, which pins the whole
+# torch/CUDA stack; --extra-index-url selects the cu130 builds that match the CUDA 13 base.
+COPY requirements/ requirements/
+RUN python3 -m pip install -r requirements/distill.txt \
+        --extra-index-url https://download.pytorch.org/whl/cu130
+
+# The pinned distillation trainer goes last, with --no-deps, so pip's resolver cannot put a
+# released trl back in its place.
+RUN python3 -m pip install --force-reinstall --no-deps \
+        "trl @ git+https://github.com/huggingface/trl@e8389e51870287a206b79c8df3dfc5a9c7d5289d"
+
+COPY . /opt/whiteboardai
+RUN python3 -m pip install -e . --no-deps
+
+# Fail the build rather than ship an image that silently differs from the paper's.
+RUN python3 -c "import torch, vllm, trl; \
+    from trl.experimental.distillation import DistillationTrainer; \
+    print('torch', torch.__version__, '/ vllm', vllm.__version__, '/ trl', trl.__version__); \
+    assert torch.__version__.startswith('2.11.0'), torch.__version__"
+
+# Containers do not mount your home, so a default cache path would break. Point these at a
+# mounted volume at run time:
+#   docker run --gpus all -v /big/disk:/cache -e HF_HOME=/cache/hf ...
+ENV HF_HOME=/cache/hf \
+    WBAI_DATA_ROOT=/data \
+    WBAI_OUTPUT_ROOT=/runs
+
+CMD ["/bin/bash"]

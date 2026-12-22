@@ -1,0 +1,49 @@
+# THE BENCHMARK MANIFEST — the nine columns of the paper's main table, 697 samples.
+#
+#   column                         key                             n    metric
+#   -----------------------------  ------------------------------  ---  --------------------------
+#   Complex-figure Copying         bender                            8  chamfer distance (lower better)
+#                                  osterrieth                       11  chamfer distance (lower better)
+#   Shape Completion               complete_easy_shapes            100  chamfer_match_acc
+#   Draw Objects                   draw_common_objects             100  clipscore_top1_acc
+#   Shape Arrangement              shape_arrangements              100  shape_arrangement_acc
+#   Sketch Completion              sketch_completion               114  clipscore_top1_acc
+#   Sketch Completion w/ Points    sketch_completion_with_points   114  clipscore_top1_acc
+#   Text-Instructed Shapes         text_instructed_shapes          100  vlm_judge_acc      (paid API)
+#   Functions                      functions                        50  vlm_judge_acc      (paid API)
+#                                                                  ---
+#                                                                  697
+#
+# PASS --eval_samples 114 OR MORE. A per-dataset cap can only lower a count, never raise it
+# (the harness wraps it in min()), so running at a smaller value silently truncates five of the
+# nine columns. Every dataset here is smaller than 115, so >= 114 evaluates all of them in full.
+#
+# THE TWO JUDGE COLUMNS SPEND MONEY. `text_instructed_shapes` and `functions` are scored by a
+# VLM judge over the OpenAI API, on your key, for every model you benchmark -- about 150 judged
+# samples per run. The other seven columns are free and run entirely offline.
+#
+# For the chamfer columns report the DISTANCE with the renderable count beside it, e.g.
+# "14.4 (6/8)": the mean is taken over the samples that rendered, so the count is part of the
+# number. For a one-line summary count tasks won against the comparator rather than averaging
+# across columns -- the metrics are not commensurable.
+metric_for_best_model: eval_trace_polygons_loss   # inert: this manifest only benchmarks
+
+Train:
+
+Validation:
+
+Test:
+  # --- chamfer distance, lower is better -------------------------------------------------
+  bender:                        "{data_root}/benchmark/{model_class}/trace_complex_bender/test.json"
+  osterrieth:                    "{data_root}/benchmark/{model_class}/trace_complex_osterrieth/test.json"
+
+  # --- accuracy, higher is better --------------------------------------------------------
+  complete_easy_shapes:          "{data_root}/benchmark/{model_class}/complete_polygons_randomCenter/test.json"
+  draw_common_objects:           "{data_root}/benchmark/{model_class}/draw_common_objects/test.json"
+  shape_arrangements:            "{data_root}/benchmark/{model_class}/shape_arrangements/test.json"
+  sketch_completion:             "{data_root}/benchmark/{model_class}/tu_sketch_completion/test.json"
+  sketch_completion_with_points: "{data_root}/benchmark/{model_class}/sketch_completion_with_points/test.json"
+
+  # --- VLM-as-judge: these two call a paid API ------------------------------------------
+  text_instructed_shapes:        "{data_root}/benchmark/{model_class}/text_instructed_shapes/test.json"
+  functions:                     "{data_root}/benchmark/{model_class}/plot_functions/test.json"

@@ -1,0 +1,91 @@
+# THE TRAINING MIXTURE — 82,791 samples across the three task families.
+#
+#   family                       tasks                                             samples
+#   ---------------------------  ------------------------------------------------  -------
+#   Visual Reproduction          trace_polygon, colored_polygon_copy,               25,000
+#                                colored_curves_copy
+#   Spatially Guided Drawing     connect_the_dots, place_one_digit,                 47,818
+#                                place_next_digit
+#   Symbolic-to-Visual Drawing   digit_tasks (arithmetic / mirror / append_next)     9,973
+#                                                                                  -------
+#                                                                                   82,791
+#
+# Generate with:
+#   whiteboard-generate --model_class Qwen3-VL-Instruct \
+#       --data_config configs/data/train_mixture.yaml \
+#       --augment_prompts --reasoning_text --augmented_bank v3
+#
+# The three flags matter and are NOT defaults:
+#   --augment_prompts   paraphrase each TRAIN prompt from the bank; validation and test stay
+#                       canonical so evaluation remains comparable.
+#   --reasoning_text    every assistant target opens with a plain-text derivation before
+#                       <answer>, at one of three detail levels sampled per train sample
+#                       (L1 derivation / L2 + where it goes / L3 + coordinates). Validation and
+#                       test are pinned to L2. NOT --add_reasoning: these targets carry no
+#                       <think> block, so the derivation sits in the same untagged region.
+#   --augmented_bank v3 the audited paraphrase bank (dead keys dropped, grammar repaired,
+#                       cross-task entries removed).
+#
+# REPRODUCIBILITY NOTE, please read. This regenerates data EQUIVALENT to what the paper's
+# models trained on; it does not rebuild those exact files. The paper's tree was built on
+# 2026-08-19 from the older v1 paraphrase bank with a single detail level, and the generators
+# have moved since. If you want the exact bytes the paper trained on, take the published
+# Hugging Face dataset instead of running this. If you want to train a new backbone or extend
+# the mixture, run this.
+folder: training_tasks
+digits_json: digits.json
+digit_save_name: digit_task_mixed
+
+save_names:
+  trace_polygon: trace_polygon_randomCenter
+  connect_the_dots: connect_the_dots
+  colored_polygon_copy: colored_polygon_copy
+  colored_curves_copy: colored_curves_copy
+
+trace_polygon:
+  train: 4846
+  test: 30
+  validation: 300
+
+connect_the_dots:
+  train: 22894
+  test: 30
+  validation: 300
+
+colored_polygon_copy:
+  train: 11307
+  test: 30
+  validation: 300
+
+colored_curves_copy:
+  train: 8847
+  test: 30
+  validation: 300
+
+place_one_digit:
+  train: 12462
+  test: 30
+  validation: 300
+  variant: mixed
+  save_name: place_one_digit
+
+place_next_digit:
+  train: 12462
+  test: 30
+  validation: 300
+  variant: mixed
+  save_name: place_next_digit
+
+digit_tasks:
+  arithmetic:
+    train: 6000
+    test: 30
+    validation: 300
+  mirror:
+    train: 2500
+    test: 30
+    validation: 300
+  append_next:
+    train: 1473
+    test: 30
+    validation: 300

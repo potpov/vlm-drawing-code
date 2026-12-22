@@ -1,0 +1,35 @@
+# On-policy distillation — the third environment, and the one with the sharpest pins.
+#
+#   (inside containers/Dockerfile.train, or an env built the same way)
+#   pip install -r requirements/distill.txt
+#
+# WHY IT IS NOT requirements/train.txt. SFT and distillation did NOT run in the same place:
+#
+#   SFT            host conda env   python 3.10   torch 2.8.0+cu128   trl 0.24.0   no vLLM
+#   distillation   container        python 3.12   torch 2.11.0+cu130  trl @ main   vLLM 0.20.1
+#   benchmark      container        python 3.12   torch 2.11.0+cu130               vLLM 0.20.1
+#
+# requirements/{datagen,train}.txt describe the first row; this file and requirements/eval.txt
+# describe the other two, which share one image lineage and therefore one set of base versions.
+# That is why this file can simply extend eval.txt: every shared package is already pinned there
+# at the version both containers carry.
+#
+# So distillation does NOT suffer the torch split that separates SFT from the benchmark: vLLM,
+# trl, peft, bitsandbytes and deepspeed all coexist here, on torch 2.11. Verified by reading the
+# image the paper's distillation ran in, not by resolving this file.
+-r eval.txt
+
+# accelerate==1.13.0 and peft==0.19.1 already come from eval.txt, at the versions the
+# distillation image carries.
+bitsandbytes==0.49.2
+deepspeed==0.19.0
+
+# THE trl PIN IS THE POINT OF THIS FILE, so it is NOT installed from here -- pip would have to
+# resolve it against the trl that nothing else requires, and ordering would decide the winner.
+# containers/Dockerfile.train installs it last, with --no-deps, at the exact commit:
+#
+#   pip install --force-reinstall --no-deps \
+#       "trl @ git+https://github.com/huggingface/trl@e8389e51870287a206b79c8df3dfc5a9c7d5289d"
+#
+# The image reports trl 1.6.0.dev0, which is what main called itself at that commit. See the
+# header of containers/Dockerfile.train for how the commit was recovered.

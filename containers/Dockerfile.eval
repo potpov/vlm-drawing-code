@@ -1,0 +1,57 @@
+# Evaluation image: the benchmark. Lighter than the training image -- no trl, no distillation.
+#
+#   docker build -f containers/Dockerfile.eval -t whiteboardai-eval .
+#
+# This file reproduces the image the paper's benchmark numbers came from
+# (docker://potpov/sketch-vllm:v4), whose stack is: Ubuntu 22.04, CUDA 13.0.2, Python 3.12,
+# torch 2.11.0+cu130, vLLM 0.20.1. Those versions are not decorative --
+#
+#   * vLLM 0.20.1 hard-pins torch==2.11.0 / torchvision==0.26.0 / torchaudio==2.11.0, so do NOT
+#     install torch yourself first. An earlier version of this file installed torch 2.8.0 from
+#     the cu128 index and then installed vLLM, which silently replaced it; the image did not
+#     contain the versions its own comments claimed.
+#   * torch 2.11.0+cu130 wants a CUDA 13 base. A 12.x base appears to work and then fails at
+#     load time on newer cards.
+#
+# vLLM is pinned because the benchmark's numbers move with the sampler. If you upgrade it, say so
+# when you report results: reruns of the same checkpoint are not bit-reproducible across vLLM
+# versions, so small differences from the paper are expected and should not be read as an effect.
+FROM nvidia/cuda:13.0.2-cudnn-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# Python 3.12 is not in Ubuntu 22.04's own archive; deadsnakes carries it. cairo and friends are
+# not optional either: every score goes through rasterizing an SVG, and a missing font silently
+# changes what the rasterizer draws, so the DejaVu package is part of the environment, not a nicety.
+RUN apt-get update && apt-get install -y --no-install-recommends software-properties-common \
+    && add-apt-repository -y ppa:deadsnakes/ppa \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        python3.12 python3.12-dev python3.12-venv python3-pip git curl ca-certificates \
+        libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 libffi-dev \
+        fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 1
+
+RUN python3 -m pip install --upgrade pip setuptools wheel
+
+WORKDIR /opt/whiteboardai
+# requirements/eval.txt installs vLLM, which brings the whole torch/CUDA stack with it.
+# --extra-index-url picks the cu130 builds, matching the CUDA 13 base above.
+COPY requirements/ requirements/
+RUN python3 -m pip install -r requirements/eval.txt \
+        --extra-index-url https://download.pytorch.org/whl/cu130
+
+COPY . /opt/whiteboardai
+RUN python3 -m pip install -e . --no-deps
+
+# Fail the build rather than ship an image whose torch vLLM will replace at runtime.
+RUN python3 -c "import torch, vllm; print('torch', torch.__version__, '/ vllm', vllm.__version__); \
+    assert torch.__version__.startswith('2.11.0'), torch.__version__"
+
+ENV HF_HOME=/cache/hf \
+    WBAI_DATA_ROOT=/data \
+    WBAI_OUTPUT_ROOT=/runs
+
+CMD ["/bin/bash"]

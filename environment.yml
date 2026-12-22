@@ -1,0 +1,45 @@
+# The host environment: data generation and SFT. NOT the benchmark -- see line 19.
+#
+#   conda env create -f environment.yml
+#   conda activate whiteboardai
+#   pip install -e .
+#
+# conda supplies what pip cannot: libcairo, which cairosvg binds to, and a font. Without a font,
+# any task that renders SVG <text> through cairosvg draws nothing and scores zero for a reason
+# that looks like a model failure.
+#
+# NOT INCLUDED, both on purpose:
+#   flash-attn  compiles against the torch installed here, so it cannot go in the same pass:
+#                   pip install flash-attn==2.8.3 --no-build-isolation
+#               It is optional; --attn_implementation sdpa works without it.
+#   trl @ e8389e5
+#               on-policy distillation only, and it conflicts with the trl pinned for SFT.
+#               Use containers/Dockerfile.train. See docs/REPRODUCE.md.
+#
+# THIS ENV DOES NOT RUN THE BENCHMARK -- use environment-eval.yml for that, and read why:
+# vLLM 0.20.1 requires torch==2.11.0 while this training stack is pinned to torch 2.8.0. The two
+# cannot coexist (pip reports ResolutionImpossible; we checked). That is not an oversight in the
+# pins, it is how the project actually ran: training on a host env with torch 2.8.0, the
+# benchmark in a container with torch 2.11. Keep them apart and both work.
+#
+#   conda env create -f environment.yml        # generate data, SFT          (this file)
+#   conda env create -f environment-eval.yml   # benchmark, vLLM inference
+#
+# The torch wheels below are built for CUDA 12.8. For a different CUDA, change the
+# --extra-index-url and the torch/torchvision versions to match.
+name: whiteboardai
+channels: [conda-forge]
+dependencies:
+  - python=3.10
+  - pip
+  # --- native libraries ---
+  - cairo=1.18.4
+  - pixman
+  - freetype
+  - fontconfig
+  - font-ttf-dejavu-sans-mono
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.8.0
+      - torchvision==0.23.0
+      - -r requirements/train.txt    # pulls in datagen.txt

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whiteboardai"
+version = "0.1.0"
+description = "Teaching vision-language models to draw SVG on a whiteboard: dataset factory, SFT, on-policy distillation and benchmark."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+keywords = ["vision-language-model", "svg", "sketch", "distillation", "benchmark"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+# Deliberately empty. The dependency sets differ per subsystem and several of them pin the
+# whole CUDA stack, so they live in requirements/{datagen,train,eval}.txt and are installed
+# explicitly. `pip install -e .` gives you the importable package and the console scripts.
+dependencies = []
+
+[project.scripts]
+whiteboard-generate = "whiteboard.data.generate:main"
+whiteboard-sft = "whiteboard.cli.sft:main"
+whiteboard-distill = "whiteboard.cli.distill:main"
+whiteboard-benchmark = "whiteboard.cli.benchmark:main"
+
+[tool.setuptools.packages.find]
+include = ["whiteboard*"]
+
+[tool.setuptools.package-data]
+whiteboard = ["py.typed"]

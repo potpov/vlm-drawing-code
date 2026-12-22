@@ -1,0 +1,30 @@
+# Secrets
+.env
+*.netrc
+
+# Generated data and runs (both are configurable; these are the defaults)
+/data/
+/runs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
+wandb/
+env/cluster.local.sh
+
+# conda writes this into the repo root while solving the pip section of an environment.yml
+condaenv.*.requirements.txt
+
+# Internal release status: job ids, cluster paths, what is still untested. Not for the public repo.
+docs/RELEASE_CHECKLIST.md

@@ -1,0 +1,36 @@
+# Dataset factory — CPU only. `pip install -r requirements/datagen.txt`
+#
+# libcairo is NOT a pip dependency: cairosvg binds a system library. Install it first,
+# either with conda (`conda env create -f environment.yml`) or with your package manager
+# (`apt-get install libcairo2 libpango-1.0-0 fonts-dejavu-core`). See docs/INSTALL.md.
+torch==2.8.0
+torchvision==0.23.0
+transformers==5.7.0
+tokenizers==0.22.1
+qwen-vl-utils==0.0.14
+huggingface-hub==1.8.0
+datasets==3.6.0
+safetensors==0.5.3
+numpy==1.26.4
+scipy==1.15.3
+shapely==2.1.1
+svgpathtools==1.7.1
+svgwrite==1.4.3
+pillow==11.2.1
+cairosvg==2.8.2
+tinycss2==1.4.0
+cssselect2==0.8.0
+pyyaml==6.0.2
+tqdm==4.67.1
+regex==2026.2.28
+protobuf==5.29.6
+# parse_markup (whiteboard/utils.py) parses model output with BeautifulSoup, so this is a
+# core dependency of generation, training and scoring alike -- not an eval-only one.
+beautifulsoup4==4.13.4
+# Core, despite looking like plotting/eval extras:
+#   matplotlib    two task generators draw with it, and visualization.py renders previews
+#   dtaidistance  utils.py imports dtw_ndim at module level for trajectory distance
+#   python-dotenv utils.py loads .env for the optional API keys
+matplotlib==3.10.3
+dtaidistance==2.3.13
+python-dotenv==1.1.1

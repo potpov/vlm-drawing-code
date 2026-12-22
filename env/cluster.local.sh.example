@@ -1,0 +1,30 @@
+# Copy to env/cluster.local.sh and edit. That file is gitignored, so your site settings never
+# reach the repository.
+#
+# Every line uses ${VAR:-default}, which matters: cluster.sh is sourced first and the launchers
+# source this file after it, so a bare `export VAR=value` here would silently discard anything
+# you set before calling sbatch. With this form, `WBAI_DATA_ROOT=/somewhere sbatch ...` wins.
+
+# --- scheduler -------------------------------------------------------------------------------
+export PARTITION="${PARTITION:-<your-gpu-partition>}"
+export ACCOUNT="${ACCOUNT:-<your-account>}"          # drop the -A flag in cluster.sh if unused
+export CONSTRAINT="${CONSTRAINT:-}"                  # e.g. ARCH:X86
+export EXCLUDE_NODES="${EXCLUDE_NODES:-}"            # comma-separated node list
+
+# --- how many GPUs each stage asks for -------------------------------------------------------
+# Names follow your site's gres spelling, e.g. gpu:4, gpu:a100:4, gpu:h100:3.
+export GRES_SFT="${GRES_SFT:-gpu:4}"                 # QLoRA SFT
+export GRES_DISTILL="${GRES_DISTILL:-gpu:3}"         # 2 student + 1 vLLM teacher
+export GRES_BENCH="${GRES_BENCH:-gpu:4}"             # tensor-parallel inference
+
+# --- paths -----------------------------------------------------------------------------------
+# Put these on a SHARED filesystem. A node-local path such as /tmp is invisible to the compute
+# node and the job dies without writing a log.
+export WBAI_DATA_ROOT="${WBAI_DATA_ROOT:-$HOME/whiteboardai-data}"
+export WBAI_OUTPUT_ROOT="${WBAI_OUTPUT_ROOT:-$HOME/whiteboardai-runs}"
+export LOGDIR="${LOGDIR:-$HOME/whiteboardai-logs}"
+
+# --- environments ----------------------------------------------------------------------------
+export CONDA_SH="${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}"
+export WBAI_ENV="${WBAI_ENV:-whiteboardai}"          # environment.yml
+export WBAI_EVAL_ENV="${WBAI_EVAL_ENV:-whiteboardai-eval}"  # environment-eval.yml

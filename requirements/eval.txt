@@ -1,0 +1,72 @@
+# Benchmark — a STANDALONE environment. Install into its own env, not alongside the training one:
+#
+#   conda env create -f environment-eval.yml
+#   conda activate whiteboardai-eval
+#   pip install -e .
+#
+# Do NOT add `-r datagen.txt` to this file. That file pins torch==2.8.0 for the training stack,
+# and vLLM 0.20.1 hard-pins torch==2.11.0 / torchvision==0.26.0 / torchaudio==2.11.0, so the two
+# cannot resolve together -- pip reports ResolutionImpossible. The split is the point: our own
+# runs trained on a host env and benchmarked inside a container. See the header of environment.yml.
+#
+# The versions below were READ OFF the image the paper's benchmark ran in
+# (docker://potpov/sketch-vllm:v4): python 3.12, torch 2.11.0+cu130. They are not guesses.
+# For a bit-exact rebuild of that image use containers/Dockerfile.eval; this file is the
+# resolvable pip path to the same stack.
+
+# --- inference engine (pins the whole torch/CUDA stack) ---
+vllm==0.20.1
+
+# --- model and data plumbing ---
+transformers==5.7.0
+tokenizers==0.22.2
+qwen-vl-utils==0.0.14
+huggingface-hub==1.13.0
+datasets==4.8.5
+safetensors==0.7.0
+
+# --- geometry, rendering and scoring ---
+numpy==2.2.6
+scipy==1.17.1
+shapely==2.1.2
+svgpathtools==1.7.2
+svgwrite==1.4.3
+dtaidistance==2.4.0
+pillow==12.2.0
+cairosvg==2.9.0
+tinycss2==1.5.1
+cssselect2==0.9.0
+matplotlib==3.10.9
+beautifulsoup4==4.14.3
+
+# --- accelerate is NOT optional here ---
+# whiteboard/evaluation/wandb_callback.py and distributed_inference.py both import PartialState
+# at module level, and the benchmark entry point imports them, so without accelerate
+# `whiteboard-benchmark` fails at import. peft is imported lazily, inside
+# commercials_inference.py, only when the model being benchmarked is an unmerged LoRA adapter --
+# the published checkpoints are merged, but benchmarking your own SFT output needs it.
+# Both are present in the paper's benchmark image at these versions.
+accelerate==1.13.0
+peft==0.19.1
+
+# --- plumbing the benchmark itself uses ---
+pandas==3.0.2
+wandb==0.26.1
+pyyaml==6.0.3
+tqdm==4.67.3
+regex==2026.4.4
+protobuf==6.33.6
+python-dotenv==1.2.2
+
+# Optional -- only for the two judge columns and the closed-model baseline rows.
+#
+# FLOORS, not pins, and deliberately so. vLLM 0.20.1 itself requires openai>=2.0.0 and
+# anthropic>=0.71.0, so the versions our Gemini/GPT/Claude rows were measured with
+# (openai 1.109.1, anthropic 0.64.0, google-genai 1.52.0) cannot be pinned here -- those rows
+# ran from a separate env that had no vLLM. They are transport libraries, used only to post a
+# prompt and read the reply on stable surfaces (openai: responses.create -> output_text;
+# anthropic: messages.create), so the version does not move any number.
+# google-genai is not in the benchmark image at all, for the same reason.
+openai>=2.0.0
+anthropic>=0.71.0
+google-genai>=1.52.0
