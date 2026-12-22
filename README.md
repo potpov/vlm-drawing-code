@@ -276,15 +276,15 @@ Notes:
 - Checkpoint selection used render error, not eval loss. The best checkpoint of a distillation run
   is the one with the fewest unrenderable outputs.
 
-To benchmark a checkpoint of your own, set `whiteboard_model_family` in its `config.json` to one
-of the keys in `_MODEL_SPECS`, for example `"qwen3-vl"`. Without it the loader infers the family
-from the model name and may silently pick the wrong dtype or thinking mode.
+To benchmark your own checkpoints, set `whiteboard_model_family` in their `config.json` to one of
+the keys in `_MODEL_SPECS`, for example `"qwen3-vl"`. Without it the loader infers the family from
+the model name and may silently pick the wrong dtype or thinking mode.
 
 ---
 
 ## 5. Adding a task
 
-We encourage extensions to the benchmark: new tasks are the contribution we most want.
+We encourage extensions to the benchmark.
 
 A task is a single class in `whiteboard/data/tasks/`;
 `whiteboard/data/tasks/trace_complex_bender.py` is a short complete example. Register it in
@@ -295,9 +295,9 @@ reports alongside the existing tasks.
 |---|---|---|
 | `gt_compare` | there is one correct drawing | chamfer distance |
 | `gt_compare_with_bg` | the stimulus is part of the answer and must be redrawn | chamfer + match accuracy |
-| `Classify_shape_and_position` | the answer is an arrangement of shapes | arrangement accuracy |
+| `Classify_shape_and_position` | tailored for shape arrangement | arrangement accuracy |
 | `CLIPScore` | many drawings are correct, e.g. "draw a cat" | top-1 / top-5 retrieval |
-| `VLM_as_judge` | correctness requires a reader, e.g. "label the axes" | judged accuracy (paid API) |
+| `VLM_as_judge` | more complex cases | judged accuracy (paid API) |
 
 `whiteboard-generate --write_examples` renders a few samples per task, input and ground truth side
 by side, into `<output_dir>/examples`. Use it to check the reference drawing before submitting.
