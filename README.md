@@ -24,19 +24,18 @@ drawing benchmark, and the three released checkpoints.
 
 ## 1. Installation
 
-Python 3.10–3.12. A GPU is required for training and inference. Data generation and scoring run
-on CPU.
+Training and inference require GPUs. Data generation and scoring run on CPU.
 
-Two environments are required. vLLM 0.20.1 requires `torch==2.11.0`; SFT requires `torch 2.8.0`.
-They cannot be installed together.
+We used a Python environment for data generation and SFT, and vLLM inside a Docker container for
+the benchmark and for distillation.
 
-| environment | python | torch | used for |
-|---|---|---|---|
-| `whiteboardai` | 3.10 | 2.8.0 | data generation, SFT |
-| `whiteboardai-eval` | 3.12 | 2.11.0 + vLLM | the benchmark |
-| container | 3.12 | 2.11.0 + vLLM | on-policy distillation |
+| stage | environment |
+|---|---|
+| data generation, SFT | conda env `whiteboardai` |
+| benchmark | `containers/Dockerfile.eval` |
+| on-policy distillation | `containers/Dockerfile.train` |
 
-### conda
+### Python environment — data generation and SFT
 
 ```bash
 git clone https://github.com/potpov/vlm-drawing-code.git
@@ -44,15 +43,11 @@ cd vlm-drawing-code
 
 conda env create -f environment.yml
 conda activate whiteboardai && pip install -e .
-
-conda env create -f environment-eval.yml
-conda activate whiteboardai-eval && pip install -e .
 ```
 
-### pip
+With pip instead of conda:
 
 ```bash
-# data generation and SFT
 python -m pip install torch==2.8.0 torchvision==0.23.0 \
     --index-url https://download.pytorch.org/whl/cu128     # match your CUDA
 pip install -r requirements/datagen.txt                     # generators and scorers (CPU)
@@ -60,32 +55,35 @@ pip install -r requirements/train.txt                       # adds SFT
 pip install -e .
 ```
 
-```bash
-# the benchmark, in a separate environment
-pip install -r requirements/eval.txt
-pip install -e .
-```
+`flash-attn` is not installed by the requirements files, because it compiles against the torch
+already present: `pip install flash-attn==2.8.3 --no-build-isolation`. It is optional; without it
+the code uses sdpa. Gemma 4 always uses sdpa, because its head_dim of 512 exceeds FlashAttention
+2's limit.
 
-`requirements/eval.txt` is standalone and installs its own torch through vLLM. Do not install it
-on top of the training environment.
-
-Two packages are not installed by the requirements files:
-
-- `flash-attn` compiles against the installed torch, so it must be installed separately:
-  `pip install flash-attn==2.8.3 --no-build-isolation`. It is optional; without it the code uses
-  sdpa. Gemma 4 always uses sdpa, because its head_dim of 512 exceeds FlashAttention 2's limit.
-- The `trl` commit used for distillation must be installed last with `--no-deps`, otherwise pip
-  reinstalls a released version over it. See `containers/Dockerfile.train`.
-
-### Docker
+### Docker — benchmark and distillation
 
 ```bash
 docker build -f containers/Dockerfile.eval  -t whiteboardai-eval  .
 docker build -f containers/Dockerfile.train -t whiteboardai-train .
 ```
 
-Distillation requires the container. It imports `trl.experimental.distillation`, which has changed
-since our runs. `Dockerfile.train` pins the exact commit.
+Both images carry vLLM 0.20.1 on torch 2.11. `Dockerfile.train` also pins the exact `trl` commit
+used for distillation, installed last with `--no-deps` so that pip does not replace it with a
+released version. `trl.experimental.distillation` has changed since our runs, so the pin is
+required.
+
+### Benchmark without Docker
+
+A conda environment for the benchmark is also provided. It cannot be merged with the training
+environment: vLLM requires torch 2.11 and SFT requires torch 2.8.
+
+```bash
+conda env create -f environment-eval.yml
+conda activate whiteboardai-eval && pip install -e .
+```
+
+`requirements/eval.txt` is the pip equivalent. It is standalone and installs its own torch through
+vLLM, so do not install it on top of the training environment.
 
 ### System packages
 
@@ -113,7 +111,7 @@ default; results are written to disk.
 
 ```bash
 python -c "import whiteboard; print('ok')"
-python -c "import torch, vllm; print(torch.__version__, vllm.__version__)"   # eval env
+python -c "import torch, vllm; print(torch.__version__, vllm.__version__)"   # benchmark env
 # expected: 2.11.0+cu130 (or another cu13 build) and 0.20.1
 ```
 
@@ -241,7 +239,7 @@ Attention and Tracing (47,818) and Numerical Reasoning (9,973).
 
 ### Benchmark
 
-Run in the **eval** environment. Works with the released checkpoints, open-weights backbones and
+Run in the benchmark container. Works with the released checkpoints, open-weights backbones and
 commercial APIs.
 
 ```bash
@@ -263,7 +261,7 @@ Output goes to `runs/<project>/<run_name>/`: `predictions/<mode>__<task>.jsonl` 
 
 ### SFT
 
-Run in the **training** environment.
+Run in the Python environment.
 
 ```bash
 whiteboard-sft \
@@ -278,7 +276,7 @@ the 32B backbone.
 
 ### Distillation
 
-Run in the **distillation container**. Requires exactly 3 GPUs on one node.
+Run in the distillation container. Requires exactly 3 GPUs on one node.
 
 ```bash
 PEFT_PATH=runs/DomainAdaptationVLM/my_sft/checkpoint-320 \
@@ -481,7 +479,7 @@ the task measures and what the ground-truth convention is.
 | training hangs with no log output and no GPU activity | NCCL P2P transport hangs on PCIe-only multi-GPU topologies | `export NCCL_P2P_DISABLE=1` |
 | `Trainer` init fails importing DeepSpeed | accelerate imports DeepSpeed whenever it is installed, and it requires a CUDA toolchain | uninstall `deepspeed` unless using ZeRO-3 |
 | tasks with SVG `<text>` score zero | no font installed | install `fonts-dejavu-core` |
-| conda cannot resolve the eval environment | CUDA version conflict | use `containers/Dockerfile.eval` |
+| conda cannot resolve `environment-eval.yml` | CUDA version conflict | use `containers/Dockerfile.eval` |
 
 The SLURM scripts handle the first three automatically.
 
