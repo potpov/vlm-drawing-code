@@ -26,7 +26,8 @@
 # adapter, not by continued drawing practice. This is the paper's configuration; changing it
 # changes the result.
 #
-# CONTAINER. Needs trl's experimental distillation trainer, pinned in containers/Dockerfile.train
+# CONTAINER. Needs trl's experimental distillation trainer, which ships in the published image
+#   docker://potpov/sketch-vllm:v5-trl-deepspeed  ($DISTILL_IMAGE in env/cluster.sh)
 # to the commit the paper used. A newer trl will run but is NOT the published recipe -- see
 # the README. If your site runs this image under Enroot/pyxis, add the usual
 # --container-image / --container-mounts flags to the submit line.
@@ -74,8 +75,9 @@ On a Slurm site with pyxis/Enroot, add the image to the submit line and nothing 
 script detects the container by probing the interpreter, so it needs no extra variable (and in
 particular no --export=ALL,VAR=..., which on some sites silently requeue-holds the job):
 
-    sbatch --container-image=<image> --container-name=<reused-name> \
-        --container-mounts=... slurm/02_distill.sbatch
+    source env/cluster.sh
+    sbatch $(sbatch_common_args "$GRES_DISTILL") \
+           $(sbatch_container_args "$DISTILL_IMAGE" sketch-vllm-v5) slurm/02_distill.sbatch
 
 --container-name makes the image unpack once and be reused; without it some sites re-unpack a
 multi-GB image for every job, costing ~20 minutes before anything starts.

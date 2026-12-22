@@ -65,8 +65,6 @@ docker pull potpov/sketch-vllm:v4                 # benchmark
 docker pull potpov/sketch-vllm:v5-trl-deepspeed   # distillation
 ```
 
-Under Enroot/pyxis, pass them as `--container-image=docker://potpov/sketch-vllm:v4`.
-
 Both carry vLLM 0.20.1 on torch 2.11; the distillation image also carries the `trl` commit the
 distillation trainer needs. `containers/` holds the Dockerfiles for both, if you want to rebuild
 rather than pull.
@@ -227,11 +225,19 @@ GPU resources in `env/cluster.local.sh`, then submit.
 cp env/cluster.local.sh.example env/cluster.local.sh
 source env/cluster.sh
 
-sbatch $(sbatch_common_args "$GRES_CPU")     slurm/00_generate_data.sbatch
-sbatch $(sbatch_common_args "$GRES_SFT")     slurm/01_sft.sbatch
-sbatch $(sbatch_common_args "$GRES_DISTILL") slurm/02_distill.sbatch
-sbatch $(sbatch_common_args "$GRES_BENCH")   slurm/03_benchmark.sbatch
+sbatch $(sbatch_common_args "$GRES_CPU")  slurm/00_generate_data.sbatch
+sbatch $(sbatch_common_args "$GRES_SFT")  slurm/01_sft.sbatch
+
+sbatch $(sbatch_common_args "$GRES_DISTILL") \
+       $(sbatch_container_args "$DISTILL_IMAGE" sketch-vllm-v5) slurm/02_distill.sbatch
+
+sbatch $(sbatch_common_args "$GRES_BENCH") \
+       $(sbatch_container_args "$BENCH_IMAGE" sketch-vllm-v4) slurm/03_benchmark.sbatch
 ```
+
+`sbatch_container_args` emits the pyxis flags for one of the published images. The name it takes
+is where the image unpacks: passing one makes it unpack once and be reused, instead of costing
+~20 minutes on every job.
 
 | script | GPUs | measured walltime |
 |---|---|---|

@@ -43,14 +43,27 @@ export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
 export WANDB_MODE="${WANDB_MODE:-disabled}"
 
 # --- Containers --------------------------------------------------------------------------------
-# Distillation needs the training image (containers/Dockerfile.train); the benchmark can run
-# either in the eval image or in a plain conda env with vLLM.
-export TRAIN_IMAGE="${TRAIN_IMAGE:-}"
-export EVAL_IMAGE="${EVAL_IMAGE:-}"
+# The images the paper's runs used, published on Docker Hub. Distillation needs its image; the
+# benchmark can use its own or a conda env with vLLM. containers/ holds the Dockerfiles if you
+# would rather rebuild.
+export BENCH_IMAGE="${BENCH_IMAGE:-docker://potpov/sketch-vllm:v4}"
+export DISTILL_IMAGE="${DISTILL_IMAGE:-docker://potpov/sketch-vllm:v5-trl-deepspeed}"
+export CONTAINER_MOUNTS="${CONTAINER_MOUNTS:-}"   # e.g. "/scratch:/scratch"; the repo is mounted anyway
 
 mkdir -p "$LOGDIR"
 
 # `sbatch` fragments the scripts below reuse.
+# pyxis/Enroot flags for one of the images above. $1 = image, $2 = a name to unpack under.
+# Passing a name matters: without it some sites re-unpack a multi-GB image for every job,
+# which costs ~20 minutes before anything starts.
+sbatch_container_args() {
+    [[ -z "${1:-}" ]] && return 0
+    local args=(--container-image="$1" --container-workdir="$REPO_ROOT")
+    [[ -n "${2:-}"              ]] && args+=(--container-name="$2")
+    [[ -n "$CONTAINER_MOUNTS"   ]] && args+=(--container-mounts="$CONTAINER_MOUNTS")
+    printf '%s\n' "${args[@]}"
+}
+
 sbatch_common_args() {
     local gres="$1"
     local args=(--partition="$PARTITION" --nodes=1)

@@ -10,7 +10,12 @@
 #
 #   source env/cluster.sh
 #   MODEL_PATH=sketchingsquad/whiteboard-qwen3-vl-32b \
-#     sbatch $(sbatch_common_args "$GRES_BENCH") --output="$LOGDIR/%x-%j.out" slurm/03_benchmark.sbatch
+#     sbatch $(sbatch_common_args "$GRES_BENCH") \
+#            $(sbatch_container_args "$BENCH_IMAGE" sketch-vllm-v4) \
+#            --output="$LOGDIR/%x-%j.out" slurm/03_benchmark.sbatch
+#
+#   The image is docker://potpov/sketch-vllm:v4, the one the paper's benchmark runs used. Drop
+#   the sbatch_container_args line to run in a conda env with vLLM instead.
 #
 # WHAT IT NEEDS ON DISK: the raw benchmark layer only, which is a few MB.
 #   python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
