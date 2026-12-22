@@ -32,4 +32,4 @@ wandb==0.25.0
 #     ON-POLICY DISTILLATION ONLY, and NOT compatible with the trl pinned above. It needs
 #     trl.experimental.distillation at the exact commit the paper used; use
 #     containers/Dockerfile.train, which handles the conflict by installing it last.
-#     See docs/REPRODUCE.md.
+#     See the README.

@@ -2,7 +2,7 @@
 #
 # libcairo is NOT a pip dependency: cairosvg binds a system library. Install it first,
 # either with conda (`conda env create -f environment.yml`) or with your package manager
-# (`apt-get install libcairo2 libpango-1.0-0 fonts-dejavu-core`). See docs/INSTALL.md.
+# (`apt-get install libcairo2 libpango-1.0-0 fonts-dejavu-core`). See the README.
 torch==2.8.0
 torchvision==0.23.0
 transformers==5.7.0

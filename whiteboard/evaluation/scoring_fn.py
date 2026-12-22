@@ -59,7 +59,6 @@ def gt_compare(results):
     # MATCH_THRESHOLD of the GT (and vice-versa). `chamfer_acc` averages the raw per-sample rates
     # and silently drops unparseable predictions; `chamfer_match_acc` is the hard per-sample
     # accuracy over ALL samples, so an unrenderable prediction counts as a miss.
-    # See docs/analysis/chamfer_match_acc.md for why the cut sits at 0.90.
     MATCH_ACC_THRESHOLD = 0.90
 
     error_count = 0
@@ -630,7 +629,7 @@ def CLIPScore(
             # "A drawing of" describes the stimulus better than "An image of" — these are
             # line sketches, not photographs. NB this changes CLIP scores: the wording moves
             # models by different amounts (4-9pp measured), so historical clipscore_top1/top5
-            # are not comparable across this change. See docs/analysis/clip_caption*.md.
+            # are not comparable across this change.
             captions = [CLIP_CAPTION.format(c) for c in all_classes]
 
             with torch.inference_mode():

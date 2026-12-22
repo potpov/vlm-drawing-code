@@ -16,7 +16,7 @@ Qwen3.8 248,320, Gemma 4 262,144). Hence one directory, and one entry here, per 
   processor_kwargs extra AutoProcessor.from_pretrained kwargs, e.g. Gemma 4's image-token budget
                    (max_soft_tokens). They change the stored pixels, hence a family of their own.
 
-To add a family: add an entry, run dataset/main.py (or dataset/retokenize.py) with
+To add a family: add an entry, run whiteboard/data/generate.py (or whiteboard/data/retokenize.py) with
 --model_class <name>, and point the training yaml's {model_class} at it.
 """
 from dataclasses import dataclass, field, replace
@@ -37,7 +37,7 @@ class ModelFamily:
 MODEL_FAMILIES = {
     "Qwen3-VL-Instruct": ModelFamily("Qwen/Qwen3-VL-32B-Instruct"),
     "Qwen2.5-VL-Instruct": ModelFamily("Qwen/Qwen2.5-VL-72B-Instruct"),
-    # Qwen3.8-27B (also the Qwen3.5-27B tree: same ids, see launchers/pretraining.sh case 43).
+    # Qwen3.8-27B (also the Qwen3.5-27B tree: same ids, see slurm/01_sft.sbatch).
     # AutoProcessor returns a Qwen3VLProcessor here, the same class Qwen3-VL uses. Without
     # enable_thinking=False the generation prompt ("<think>\n") is not a token prefix of the full
     # turn ("<think>\n\n</think>..." merges "\n\n" into one token) and every sample would fail the
@@ -59,11 +59,11 @@ MODEL_FAMILIES = {
         pixel_dtype=torch.bfloat16,
     ),
 }
-# Gemma 4 at a 4x image-token budget (2026-10-17, docs/analysis/gemma4_curve_failure.md): the "Gemma4"
+# Gemma 4 at a 4x image-token budget: the "Gemma4"
 # family with the image processor's max_soft_tokens raised from 280 to 1120, so a 504-px canvas becomes
 # 1089 soft tokens instead of 256 (~15 px of canvas per token instead of ~32). Its own tree,
 # training_tasks_augmented/Gemma4_soft1120/, holds the same samples re-tokenized from the
-# Qwen3-VL-Instruct raw samples (launchers/generate_data.sh case 24, MODEL_CLASS=Gemma4_soft1120). The
+# Qwen3-VL-Instruct raw samples (slurm/00_generate_data.sbatch, MODEL_CLASS=Gemma4_soft1120). The
 # budget then travels with every SFT checkpoint trained on it, but not yet through distillation
 # (gemma4_utils.py, "image-token budget").
 MODEL_FAMILIES["Gemma4_soft1120"] = replace(MODEL_FAMILIES["Gemma4"], processor_kwargs={"max_soft_tokens": 1120})
@@ -75,5 +75,5 @@ def get_model_family(model_class: str) -> ModelFamily:
     except KeyError:
         raise ValueError(
             f"No model family '{model_class}'. Known: {sorted(MODEL_FAMILIES)} "
-            "(add one to dataset/model_families.py)"
+            "(add one to whiteboard/data/model_families.py)"
         ) from None

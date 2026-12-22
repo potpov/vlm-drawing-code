@@ -3,7 +3,7 @@ from whiteboard.paths import output_root
 
 
 class DistillationConfig:
-    """Argparse-based config for on-policy GOLD distillation, mirroring config/config.py.
+    """Argparse-based config for on-policy GOLD distillation, mirroring whiteboard/config/config.py.
 
     Replaces the old GOLD_* environment variables. Every CLI arg is a string and is
     converted against its default's type by `_parse` (so `--use_vllm true` -> bool,

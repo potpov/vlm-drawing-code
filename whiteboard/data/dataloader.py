@@ -60,7 +60,7 @@ class PTDataset(Dataset):
 
 # TODO: update this collate to actually support batching
 
-# Per-image tensors some families store next to pixel_values (dataset/model_families.py
+# Per-image tensors some families store next to pixel_values (whiteboard/data/model_families.py
 # extra_keys). Concatenated along dim 0 like pixel_values and passed to the model only when the
 # batch has them: Gemma 4's vision tower needs image_position_ids, Qwen trees never store it.
 OPTIONAL_IMAGE_KEYS = ("image_position_ids",)

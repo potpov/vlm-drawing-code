@@ -202,8 +202,8 @@ CLIP_RES = 224
 # draw_common_objects that canvas is fitted to the prediction's own bbox (60..570px measured),
 # so CLIP received 5*224/canvas = 1.96..18.67px — a 9.5x spread, fat lines for models that draw
 # small. Ground truth, whose canvas is always ~294px, lands at 3.80px every time. Pin every
-# prediction to that same 3.8px so predictions and GT are rendered alike; docs/analysis/
-# clip_stroke_width.md measured every GT hit inside the 2.5-8px band and 0/19 hits above 8px.
+# prediction to that same 3.8px so predictions and GT are rendered alike: every GT hit we
+# measured fell inside the 2.5-8px band, and none above 8px.
 CLIP_STROKE_AT_RES = 3.8
 
 

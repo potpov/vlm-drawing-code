@@ -2,14 +2,14 @@
 
 The raw samples of a tree (<split>.json + images/) are model-agnostic; only the
 tokenised_<split>/*.pt files are tied to a tokenizer. This script re-tokenizes the raw samples of
-<root>/<src_class>/<folder>/ for <dst_class> (an entry of dataset/model_families.py) and writes a
+<root>/<src_class>/<folder>/ for <dst_class> (an entry of whiteboard/data/model_families.py) and writes a
 complete, self-contained tree under <root>/<dst_class>/<folder>/, with the SAME folder names, so a
 training yaml just swaps {model_class}:
 
     <split>.json  images/  tokenised_<split>/<id>.pt  <split>_indexes.json  stats.txt
     RETOKENIZED_FROM.json   (provenance: source tree, processor, template kwargs, counts)
 
-Why re-tokenize instead of regenerating with dataset/main.py: the generators are not frozen.
+Why re-tokenize instead of regenerating with whiteboard/data/generate.py: the generators are not frozen.
 reasoning_prompts.py changed after the 08-19 V3 build, so a fresh run produces different digit
 derivations than the data our Qwen3-VL arms trained on. Re-tokenizing keeps the exact samples.
 
@@ -17,9 +17,9 @@ Before writing, --verify_src N rebuilds N samples per split with the SOURCE fami
 them to match the source .pt files exactly (ids, labels, pixels). That proves the json -> sample ->
 tokens path reproduces the original build, so the new tree carries the same content.
 
-    # the Gemma 4 V3 SFT tree (launchers/generate_data.sh case 23)
-    python dataset/retokenize.py --src_class Qwen3-VL-Instruct --dst_class Gemma4 \
-        --manifest config/training/cpt_augmented_v3.yaml --workers 32
+    # re-tokenize the Qwen3-VL training tree for Gemma 4
+    python whiteboard/data/retokenize.py --src_class Qwen3-VL-Instruct --dst_class Gemma4 \
+        --manifest configs/manifests/sft_mixture.yaml --workers 32
 """
 import argparse
 import datetime
@@ -205,14 +205,14 @@ def retokenize_folder(root: Path, folder: str, args, pool):
         "samples": counts,
         "limit": args.limit,
         "created": datetime.datetime.now().isoformat(timespec="seconds"),
-        "script": "dataset/retokenize.py",
+        "script": "whiteboard/data/retokenize.py",
     }, indent=2) + "\n")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src_class", required=True, help="model_class whose tree holds the raw samples")
-    ap.add_argument("--dst_class", required=True, help="model_class to build (dataset/model_families.py)")
+    ap.add_argument("--dst_class", required=True, help="model_class to build (whiteboard/data/model_families.py)")
     ap.add_argument("--manifest", help="training yaml whose {model_class} folders to rebuild")
     ap.add_argument("--folders", help="comma-separated folder names (instead of --manifest)")
     ap.add_argument("--root", help="tree root (default: from --manifest)")

@@ -28,7 +28,7 @@
 #
 # CONTAINER. Needs trl's experimental distillation trainer, pinned in containers/Dockerfile.train
 # to the commit the paper used. A newer trl will run but is NOT the published recipe -- see
-# docs/REPRODUCE.md. If your site runs this image under Enroot/pyxis, add the usual
+# the README. If your site runs this image under Enroot/pyxis, add the usual
 # --container-image / --container-mounts flags to the submit line.
 #
 # MEASURED COST: ~14 h for 155 steps / 5 checkpoints on 3x H100-80GB with the 32B backbone.
@@ -80,7 +80,7 @@ particular no --export=ALL,VAR=..., which on some sites silently requeue-holds t
 --container-name makes the image unpack once and be reused; without it some sites re-unpack a
 multi-GB image for every job, costing ~20 minutes before anything starts.
 
-See docs/REPRODUCE.md for the pin and why it matters.
+See the README for the pin and why it matters.
 EOF
     exit 1
 fi

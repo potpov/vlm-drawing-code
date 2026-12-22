@@ -14,7 +14,7 @@
 #               It is optional; --attn_implementation sdpa works without it.
 #   trl @ e8389e5
 #               on-policy distillation only, and it conflicts with the trl pinned for SFT.
-#               Use containers/Dockerfile.train. See docs/REPRODUCE.md.
+#               Use containers/Dockerfile.train. See the README.
 #
 # THIS ENV DOES NOT RUN THE BENCHMARK -- use environment-eval.yml for that, and read why:
 # vLLM 0.20.1 requires torch==2.11.0 while this training stack is pinned to torch 2.8.0. The two

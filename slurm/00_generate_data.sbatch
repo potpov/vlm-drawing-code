@@ -14,7 +14,7 @@
 # Choose what to build with CONFIG (default: the benchmark, which is small and quick):
 #   CONFIG=configs/data/benchmark.yaml       697 records, ~10 min, ~11 MB raw
 #   CONFIG=configs/data/train_mixture.yaml   82,791 records, several hours, ~1.7 GB raw
-#                                            + a LARGE tokenized layer, see docs/DATA.md
+#                                            + a LARGE tokenized layer, see the README
 #
 # Reproducing the paper's numbers does not need this script at all -- take the published
 # dataset instead (scripts/prepare_data.py). Use this to build data for a new backbone, or to

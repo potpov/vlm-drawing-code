@@ -279,7 +279,7 @@ def generate_benchmark_dataset(benchmark: SketchBenchmark, root_data: str, split
         prompt so eval remains comparable. The few-shot payload also stays canonical.
     '''
     # One model_class = one pre-tokenized tree; its processor and render settings live in
-    # dataset/model_families.py (Qwen3-VL-Instruct, Qwen2.5-VL-Instruct, Qwen3.8, Gemma4).
+    # whiteboard/data/model_families.py (Qwen3-VL-Instruct, Qwen2.5-VL-Instruct, Qwen3.8, Gemma4).
     processor = None
     template_kwargs = {}
     family = None
@@ -507,7 +507,7 @@ def pre_tokenize_as_chat(chat_message, processor, template_kwargs=None, family: 
     - image_grid_thw: [1, 3] (Qwen families; empty otherwise)
     - plus family.extra_keys (e.g. image_position_ids for Gemma 4)
 
-    family: the ModelFamily of the tree being built (dataset/model_families.py). It decides how
+    family: the ModelFamily of the tree being built (whiteboard/data/model_families.py). It decides how
     images are extracted and what is stored on top of the common keys. None keeps the historical
     Qwen behaviour.
 

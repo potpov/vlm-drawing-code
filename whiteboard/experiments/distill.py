@@ -1,6 +1,6 @@
 """On-policy distillation with the NEW TRL `DistillationTrainer` (teacher-server design).
 
-Server-mode, 3-GPU layout (driven by launchers/on_policy_distillation.sh):
+Server-mode, 3-GPU layout (driven by slurm/02_distill.sbatch):
   * TEACHER  -> external vLLM server (use_teacher_server=True)  => NOT loaded on the training GPU
   * STUDENT generation -> external vLLM server (use_vllm, vllm_mode="server")
   * STUDENT training (bf16 + LoRA) -> this process, where the loss/backward happen
@@ -35,7 +35,7 @@ def _bool(s):
 
 
 # The drawing tasks carry this as their per-sample `system_prompt` (== GENERAL_SYSTEM_PROMPT in
-# dataset/prompts.py). The text/base (alpaca/math) path has no system prompt by default;
+# whiteboard/data/prompts.py). The text/base (alpaca/math) path has no system prompt by default;
 # --draw_system_prompt injects this so the reasoning data is conditioned on the same persona.
 DRAW_SYSTEM_PROMPT = "You are a drawing assistant."
 
@@ -255,7 +255,7 @@ def _apply_thinking_mode(tok, mode):
 def _load_student(model_path, peft_path, attn, grad_ckpt):
     # Resolve the model class from the CONFIG, not from a hardcoded family. This mirrors
     # the fix already made in on_policy_distillation.py:_load_model -- but THIS is the
-    # script the launcher actually runs (`experiments/distillation_server.py`), so pinning
+    # script the launcher actually runs (`whiteboard/experiments/distill.py`), so pinning
     # Qwen3VLForConditionalGeneration here crashed any non-Qwen3-VL student on
     # from_pretrained: that class does not accept a Qwen3_5Config.
     # AutoModelForImageTextToText maps Qwen3-VL-* -> Qwen3VLForConditionalGeneration

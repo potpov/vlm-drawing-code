@@ -3,24 +3,24 @@
 The rest of the stack stays family-agnostic and calls in here at a few hooks. Every hook is a
 no-op for any other model family, so importing this module never changes a Qwen run.
 
-  SFT    experiments/domain_adaptation_vlm.py
+  SFT    whiteboard/experiments/sft.py
            qlora_skip_modules()          keep the vision/audio towers out of 4-bit quantization
            check_vision_not_quantized()  fail fast if the patch embedder got quantized anyway
            set_tree_image_budget()       record the tree's image-token budget in the saved processor
   Merge  scripts/merge_lora_adapters.py
            backfill_kv_shared_tensors()  restore the KV-shared-layer tensors save_pretrained drops
            carry_image_budget()          keep that budget in every merged SFT checkpoint
-  Benchmark evaluation/commercials_inference.py
+  Benchmark whiteboard/evaluation/commercials_inference.py
            vllm_mm_processor_kwargs()    run vLLM at the budget the checkpoint was trained at
   Reasoning format (benchmark + distillation metrics)
            REASONING_DELIMITERS, REASONING_LABEL, reasoning_content()
 
 Where the rest of the Gemma 4 support lives:
-  datagen      the "Gemma4" entry in dataset/model_families.py (tree training_tasks_*/Gemma4/)
-  collator     dataset/dataloader.py carries image_position_ids, which only Gemma 4 stores
-  benchmark    the "gemma-4-" and "gemma4" rows of evaluation/commercials_inference.py::_MODEL_SPECS
-  distillation the generic --enable_thinking flag of experiments/distillation_server.py
-  launchers    launchers/pretraining.sh case 44 (SFT; needs --attn_implementation sdpa because
+  datagen      the "Gemma4" entry in whiteboard/data/model_families.py (tree training_tasks_*/Gemma4/)
+  collator     whiteboard/data/dataloader.py carries image_position_ids, which only Gemma 4 stores
+  benchmark    the "gemma-4-" and "gemma4" rows of whiteboard/evaluation/commercials_inference.py::_MODEL_SPECS
+  distillation the generic --enable_thinking flag of whiteboard/experiments/distill.py
+  launchers    slurm/01_sft.sbatch (SFT; needs --attn_implementation sdpa because
                the global-attention layers have head_dim 512, above flash-attention-2's 256)
 
 Heavy imports (transformers, safetensors, huggingface_hub) happen inside the functions, so the
@@ -84,12 +84,12 @@ def is_gemma4(model_or_id) -> bool:
 # max_soft_tokens * 9 patches, so a tree carries its budget in every image sample's shape.
 # A model must run at the budget it was trained at, so the budget travels with the checkpoint, in the
 # processor_config.json saved next to the weights:
-#   datagen    dataset/model_families.py: a Gemma4 variant with processor_kwargs={"max_soft_tokens": N}
+#   datagen    whiteboard/data/model_families.py: a Gemma4 variant with processor_kwargs={"max_soft_tokens": N}
 #   SFT        set_tree_image_budget()     every checkpoint-N the trainer saves records N
 #   merge      carry_image_budget()        every merged/checkpoint-N records N
 #   benchmark  vllm_mm_processor_kwargs()  reads N back and passes it to vLLM
 # Every checkpoint at the default 280 (all runs before 2026-10-17) passes through these unchanged.
-# NOT YET CARRIED THROUGH DISTILLATION: experiments/distillation_server.py saves only the tokenizer in its
+# NOT YET CARRIED THROUGH DISTILLATION: whiteboard/experiments/distill.py saves only the tokenizer in its
 # checkpoints and starts its vLLM servers at the default, so distilling a non-280 SFT and merging it
 # yields merged checkpoints that record 280. Carry the budget through the distillation stack first.
 DEFAULT_SOFT_TOKENS = 280

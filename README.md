@@ -1,31 +1,27 @@
 # WhiteboardAI
 
-Code, data factory and weights for **Measuring and Improving Drawing Abilities in
-Vision-Language Models through the Lens of Human Cognition**.
+### Measuring and Improving Drawing Abilities in Vision-Language Models through the Lens of Human Cognition
 
-[**Project page**](https://potpov.github.io/vlm-drawing/)
+[Project page](https://potpov.github.io/vlm-drawing/) · [Code](https://github.com/potpov/vlm-drawing-code) · [Models and data](https://huggingface.co/sketchingsquad)
 
 A VLM that can describe a drawing usually cannot produce one. It knows what a hexagon is and
-still cannot place six vertices that close. This repository contains the two-stage recipe we use
-to fix that — supervised fine-tuning on procedurally generated drawing tasks, then on-policy
+still cannot place six vertices that close. This repository holds the two-stage recipe we use to
+fix that — supervised fine-tuning on procedurally generated drawing tasks, then on-policy
 distillation to recover the general reasoning that fine-tuning erodes — together with the
 nine-task benchmark we measure it on.
 
 Everything here reproduces the paper: three released checkpoints, the exact benchmark data, and
 the generators that built the training set.
 
----
-
-## Contents
-
 | | |
 |---|---|
-| [1. Install](#1-install) | environment, dependencies, containers |
-| [2. Get the data](#2-get-the-data) | the published dataset, or build your own |
+| [1. Install](#1-install) | two environments, and why |
+| [2. The data](#2-the-data) | download it, or generate it |
 | [3. Run something](#3-run-something) | benchmark, SFT, distillation |
 | [4. On a cluster](#4-on-a-cluster) | the four SLURM scripts |
-| [5. Extend the benchmark](#5-extend-the-benchmark) | adding a task — contributions welcome |
-| [Models](#models) · [Reporting results](#reporting-results) · [Citation](#citation) | |
+| [5. The checkpoints](#5-the-checkpoints) | what we released and how to load it |
+| [6. Reproducing the paper](#6-reproducing-the-paper) | and what will not match |
+| [7. Adding a task](#7-adding-a-task) | contributions welcome |
 
 ---
 
@@ -34,95 +30,100 @@ the generators that built the training set.
 Python 3.10–3.12. A GPU is needed for training and for running a model; generating data and
 scoring predictions are CPU-only.
 
-### Option A — conda (host environment)
+**You need two environments, and that is not tidiness — it is what the machines had.** vLLM
+0.20.1 hard-pins `torch==2.11.0`, and SFT ran on torch 2.8.0. Put them together and pip reports
+`ResolutionImpossible`.
+
+| you want to | environment |
+|---|---|
+| generate data, run SFT | `whiteboardai` — python 3.10, torch 2.8 |
+| run the benchmark | `whiteboardai-eval` — python 3.12, torch 2.11, vLLM |
+| run distillation | the container (see below) |
+
+### conda
 
 ```bash
-git clone https://github.com/<org>/whiteboardai.git
-cd whiteboardai
-conda env create -f environment.yml
-conda activate whiteboardai
-pip install -e .
+git clone https://github.com/potpov/vlm-drawing-code.git
+cd vlm-drawing-code
+
+conda env create -f environment.yml       # data + SFT
+conda activate whiteboardai && pip install -e .
+
+conda env create -f environment-eval.yml  # the benchmark
+conda activate whiteboardai-eval && pip install -e .
 ```
 
-`environment.yml` pins the versions the paper's runs used. It covers data generation and SFT.
+### pip
 
-**The benchmark needs a second environment**, and that is not a packaging quirk — it is how the
-project ran. vLLM 0.20.1 hard-pins `torch==2.11.0`; SFT ran on `torch 2.8.0`. One env cannot hold
-both (pip reports `ResolutionImpossible`). So:
+The requirements are split by subsystem, because most people need only one.
 
 ```bash
-conda env create -f environment-eval.yml      # python 3.12, vLLM, torch 2.11
-conda activate whiteboardai-eval
-pip install -e .
-```
-
-[`docs/INSTALL.md`](docs/INSTALL.md) has the full picture, including which environment each of the
-three stages actually ran in.
-
-### Option B — pip, picking only what you need
-
-The dependencies are split by subsystem, because most people need only one of them.
-
-```bash
-# data generation and SFT — one environment, torch 2.8
+# data + SFT, torch 2.8
 python -m pip install torch==2.8.0 torchvision==0.23.0 \
     --index-url https://download.pytorch.org/whl/cu128   # match your CUDA
-pip install -r requirements/datagen.txt   # generate data, score predictions  (CPU-only)
+pip install -r requirements/datagen.txt   # the factory and the scorers (CPU-only)
 pip install -r requirements/train.txt     # + SFT
 pip install -e .
 
-# the benchmark — a SEPARATE environment. eval.txt is standalone and pulls its own torch
-# (2.11, via vLLM); do not install it on top of the one above.
-pip install -r requirements/eval.txt
-pip install -e .
+# the benchmark, in a SEPARATE environment. eval.txt is standalone and pulls its own
+# torch through vLLM — do not install it on top of the one above.
+pip install -r requirements/eval.txt && pip install -e .
 ```
 
-Two things are deliberately **not** in those files, with the reasons in
-[`requirements/train.txt`](requirements/train.txt): `flash-attn` (optional, needs a CUDA
-toolchain — `pip install flash-attn==2.8.3 --no-build-isolation`, or pass
-`--attn_implementation sdpa` and skip it), and the pinned `trl` that on-policy distillation
-needs, which conflicts with the `trl` that SFT uses.
+Two things pip will not do for you. **flash-attn** compiles against the torch already present, so
+it cannot go in a `-r` pass: `pip install flash-attn==2.8.3 --no-build-isolation`. It is optional
+— without it the code falls back to sdpa and says so, and Gemma 4 uses sdpa regardless, its
+head_dim of 512 being past what FlashAttention 2 supports. And **the pinned trl for
+distillation**, which has to be installed last and with `--no-deps` or pip's resolver puts a
+released trl back in its place.
 
-### Option C — containers (recommended for distillation)
+### containers
 
 ```bash
-docker build -f containers/Dockerfile.train -t whiteboardai-train .   # distillation
 docker build -f containers/Dockerfile.eval  -t whiteboardai-eval  .   # benchmark
+docker build -f containers/Dockerfile.train -t whiteboardai-train .   # distillation
 ```
 
-**Distillation really does want the container.** It depends on `trl.experimental.distillation`,
+**Distillation really does want the container.** It imports `trl.experimental.distillation`,
 which is experimental and has changed since our runs. The paper's image installed trl from the
-main branch without recording a commit; we recovered it by comparing the distillation sources in
-that image byte-for-byte against trl's history, and
-[`containers/Dockerfile.train`](containers/Dockerfile.train) pins the commit it matched.
+main branch and recorded no commit; we recovered it by comparing the distillation sources in that
+image byte-for-byte against trl's history, and `Dockerfile.train` pins the commit it matched.
 
-### System packages
+### system packages
 
-Scoring rasterizes SVG, so cairo must be present:
+Scoring rasterizes every prediction through cairo, so the native libraries are not optional — and
+**a font must be installed**. Without one, any task that renders SVG `<text>` draws nothing and
+scores zero for a reason that looks exactly like a model failure.
 
 ```bash
-sudo apt-get install libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0
+sudo apt-get install libcairo2 libpango-1.0-0 libpangocairo-1.0-0 \
+                     libgdk-pixbuf-2.0-0 fonts-dejavu-core
 ```
 
-### Optional: API keys
+Both conda environments pull these from conda-forge, so on conda you can skip this.
+
+### API keys
 
 ```bash
 cp .env.example .env
 ```
 
-Only two of the nine benchmark columns need a key (a VLM judge grades them, ~150 calls per run).
-Everything else — the whole data factory, SFT, distillation, and the other seven columns — runs
-with no account anywhere. Weights & Biases is off by default; results are written to disk.
+Only two of the nine benchmark columns need a key — a VLM judge grades them, ~150 calls per run.
+Everything else, the whole factory and SFT and distillation and the other seven columns, runs
+with no account anywhere. Weights & Biases is off by default; results go to disk.
 
-### Check it
+### check it
 
 ```bash
 python -c "import whiteboard; print('ok')"
-whiteboard-benchmark --help
+python -c "import torch, vllm; print(torch.__version__, vllm.__version__)"  # eval env
+# expect 2.11.0+cu130 (or another cu13 build) and 0.20.1
 ```
 
-For an end-to-end check that does not cost a cluster allocation, benchmark a small model on a
-few samples — one GPU, a few minutes, no API key:
+If torch prints 2.8.0 in the eval environment, something installed `datagen.txt` into it; rebuild
+from `environment-eval.yml` alone.
+
+Then run the pipeline on something tiny — one GPU, a few minutes, no API key:
 
 ```bash
 whiteboard-benchmark \
@@ -132,30 +133,26 @@ whiteboard-benchmark \
     --use_vllm_offline true --vllm_tensor_parallel_size 1
 ```
 
-The numbers will be meaningless; what it proves is that generation, rendering and scoring all
+The numbers will be meaningless. What it proves is that generation, rendering and scoring all
 work. It writes `runs/SketchBenchmark/smoke/metrics.json`.
 
-### If it breaks
+### if it breaks
 
-Three failures are common enough to name, and all three are handled for you by the SLURM scripts
-in [`slurm/`](slurm/) — you only meet them running by hand.
+Four failures are common enough to name. The SLURM scripts handle the first three for you, so you
+only meet them running by hand.
 
 | symptom | cause | fix |
 |---|---|---|
 | vLLM workers die at `init_device`, **CUDA Error 803** | vLLM's images prepend a forward-compat `libcuda` built for pre-r580 drivers, which shadows a newer host driver | `export VLLM_ENABLE_CUDA_COMPATIBILITY=0` (and `=1` on a driver older than r580) |
-| training hangs with no log output, no GPU activity | NCCL's P2P transport hangs on PCIe-only multi-GPU topologies (RTX PRO 6000) | `export NCCL_P2P_DISABLE=1` |
-| `Trainer` init fails importing DeepSpeed | accelerate imports it whenever it is installed, and it needs a CUDA toolchain | uninstall `deepspeed` unless you are using ZeRO-3 |
-
-[`docs/INSTALL.md`](docs/INSTALL.md) has the rest.
+| training hangs, no log output, no GPU activity | NCCL's P2P transport hangs on PCIe-only multi-GPU topologies | `export NCCL_P2P_DISABLE=1` |
+| `Trainer` init fails importing DeepSpeed | accelerate imports it whenever it is installed, and it needs a CUDA toolchain | uninstall `deepspeed` unless you want ZeRO-3 |
+| a conda resolve fights your CUDA | the paper's benchmark numbers came from the image, not the conda path | use `Dockerfile.eval` |
 
 ---
 
-## 2. Get the data
+## 2. The data
 
-### The fast path: use the published dataset
-
-Either environment can do this; it is CPU work. The dataset is public, so no login is needed —
-`huggingface-cli login` only if you are pulling it before it is released.
+### download it
 
 ```bash
 # benchmark: 697 samples, a few MB, seconds
@@ -168,47 +165,54 @@ python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
 ```
 
 That is the whole setup. Scripts read `WBAI_DATA_ROOT` (default `./data`), and every config path
-goes through a `{data_root}` placeholder, so nothing needs editing.
+goes through a `{data_root}` placeholder, so nothing needs editing. Either environment can do
+this; it is CPU work.
 
-<details>
-<summary><b>How the data is laid out, and why `--raw_only` exists</b></summary>
+### how it is laid out
 
 A dataset tree has two layers:
 
 ```
-data/benchmark/Qwen3-VL-Instruct/<task>/
+data/<tree>/<model_class>/<task>/
     test.json               raw records — model-agnostic
     images/                 the input images
     tokenised_test/*.pt     token ids + pixel tensors — tied to ONE tokenizer
     test_indexes.json       what the training dataloader reads
 ```
 
-The raw layer is the ground truth and it is small. The tokenized layer is derived, and it is
-enormous — for the training mixture, roughly **1.7 GB of raw data becomes several hundred GB of
-tensors per model family**, because every sample stores its image as a pixel tensor.
+**We publish the raw layer only.** It is the source of truth, and it is small; the tokenized
+layer is derived, and it is enormous, because every sample stores its image as a pixel tensor:
 
-So we publish the raw layer only, and `prepare_data.py` rebuilds the rest. That is lossless:
-tokenization reads just six fields of each record, and we verified it by round-tripping a tree
-through the published format and comparing every resulting `.pt` file against the generator's own
-output — bit-identical.
+| | raw | tokenized, per model family |
+|---|---|---|
+| training mixture | 1.7 GB | ~985 GB |
+| benchmark | ~11 MB | ~5 GB |
 
-The benchmark reads the raw layer directly, which is why `--raw_only` is enough for it.
+`prepare_data.py` rebuilds the tokenized layer locally. Nothing is lost doing it that way:
+tokenization is a pure function of six fields — `system_prompt`, `user_preamble`, `user_task`,
+`image`, `gt`, `reasoning` — plus the model family and the `add_reasoning` switch. We verified it
+rather than assuming it: round-tripping a tree through the published format reproduces the
+generator's own `.pt` files bit-for-bit. The benchmark reads the raw layer directly, which is why
+`--raw_only` is enough for it.
 
-**One tree per model family.** A `.pt` file holds token ids from one specific processor. Mixing
-families raises no error; it just trains on nonsense. The `{model_class}` placeholder keeps them
-apart. Families live in [`whiteboard/data/model_families.py`](whiteboard/data/model_families.py):
-`Qwen3-VL-Instruct`, `Qwen2.5-VL-Instruct`, `Qwen3.8`, `Gemma4`.
-</details>
+**One tokenized tree per model family.** A `.pt` file holds token ids from one specific processor.
+Mixing families raises no error; the loss just trains on noise. The `{model_class}` placeholder
+keeps them apart. Families live in `whiteboard/data/model_families.py`: `Qwen3-VL-Instruct`,
+`Qwen2.5-VL-Instruct`, `Qwen3.8`, `Gemma4`.
 
-### The other path: generate it yourself
+A record is a flat 17-field struct, the same seventeen for every task, so adding a task needs no
+schema change. Images are 504×504 for most tasks and 256×256 for the sketch tasks;
+`draw_common_objects` is text-only, so `image` is nullable. `scoring_meta` is the one free-form
+field — a per-task dict only the digit and placement families use, stored as a JSON string
+because Arrow cannot express its varying shape as a struct.
 
-Everything in the dataset is procedurally generated — no scraping, no annotation. You need this
-path to train a backbone we have not covered, to change a task's difficulty, or to add a task.
+### generate it yourself
 
-Either environment works; generation is CPU-only.
+Everything is procedurally generated — no scraping, no annotation. You need this path to train a
+backbone we have not covered, to change a task's difficulty, or to add a task.
 
 ```bash
-# the full benchmark: 697 records, ~10 minutes
+# the benchmark: 697 records, ~10 minutes
 whiteboard-generate --model_class Qwen3-VL-Instruct \
     --data_config configs/data/benchmark.yaml
 
@@ -218,33 +222,55 @@ whiteboard-generate --model_class Qwen3-VL-Instruct \
     --augment_prompts --reasoning_text --augmented_bank v3
 ```
 
-**What a config controls** — see [`configs/data/benchmark.yaml`](configs/data/benchmark.yaml),
-which is commented task by task. A data config names the output folder, then gives each task its
-per-split sample counts and its task-specific knobs (how many vertices, which digit operations,
-which sketch categories). The generator is deterministic given a seed.
+A data config names the output folder, then gives each task its per-split sample counts and its
+task-specific knobs — how many vertices, which digit operations, which sketch categories.
+`configs/data/benchmark.yaml` is commented task by task. The generator is deterministic given a
+seed.
 
-**The benchmark regenerates exactly.** We checked: generating `benchmark.yaml` from a clean
-checkout reproduces all 697 of the paper's benchmark records — identical ground truth, identical
-prompts, pixel-identical images. So you can rebuild the benchmark rather than download it, and
-get the same numbers.
+**The benchmark regenerates exactly.** Generating `benchmark.yaml` from a clean checkout
+reproduces all 697 of the paper's records: identical ground truth, identical prompts,
+pixel-identical images. You can rebuild it rather than download it and get the same numbers.
 
-**The training mixture does not, quite.** Running `train_mixture.yaml` today produces data
-*equivalent to* what the paper's models trained on, not the identical bytes: the generators
-drifted after the 2026-08-19 build, mostly in how digit-task derivations are worded. The
-published dataset carries the actual samples. Use the factory to make new data; use the dataset
+**The training mixture does not, quite.** It produces data *equivalent to* what the paper's models
+trained on, not the identical bytes — the generators drifted after the 2026-08-19 build, mostly in
+how digit-task derivations are worded. Use the factory to make new data; use the published dataset
 to reproduce the training run.
 
-More detail in [`docs/DATA.md`](docs/DATA.md).
+Two tasks pull their raw material from public Hugging Face datasets at generation time:
+`sketch_completion` and `sketch_completion_with_points` from `sketchingsquad/TU_partial`, and
+`draw_common_objects` from `sketchingsquad/QuickdrawHDexamples`. Both are ungated, so no token is
+needed — but on an offline node, pre-fetch them into `HF_HOME` first. Everything else generates
+from code and `assets/`, with no network at all.
+
+### what is in the benchmark
+
+697 samples, nine columns:
+
+| column | n | metric |
+|---|---:|---|
+| bender | 8 | chamfer distance |
+| osterrieth | 11 | chamfer distance |
+| complete_easy_shapes | 100 | `chamfer_match_acc` |
+| draw_common_objects | 100 | `clipscore_top1_acc` |
+| shape_arrangements | 100 | `shape_arrangement_acc` |
+| sketch_completion | 114 | `clipscore_top1_acc` |
+| sketch_completion_with_points | 114 | `clipscore_top1_acc` |
+| text_instructed_shapes | 100 | `vlm_judge_acc` (paid) |
+| functions | 50 | `vlm_judge_acc` (paid) |
+
+`complete_easy_shapes` keeps an accuracy rather than a distance on purpose: the question is
+whether the shape closed, and a distance cannot answer that.
+
+The training mixture is 82,791 samples over three families — Visual Reproduction (25,000),
+Attention and Tracing (47,818) and Numerical Reasoning (9,973).
 
 ---
 
 ## 3. Run something
 
-### Benchmark a model
+### benchmark a model
 
-Any model: ours, a raw open-weights backbone, or a commercial API.
-
-Run this in the **eval** environment (`whiteboardai-eval`) — it serves the model with vLLM.
+Any model: ours, a raw open-weights backbone, or a commercial API. In the **eval** environment.
 
 ```bash
 whiteboard-benchmark \
@@ -263,12 +289,12 @@ Two notes that change the numbers:
 - **`--eval_samples` must be ≥ 114.** A per-task cap can only lower a count, never raise it, so a
   smaller value silently truncates five of the nine columns and the result is not comparable with
   the paper.
-- **Two columns call a paid API.** `text_instructed_shapes` and `functions` are graded by a VLM
-  judge. Use `configs/manifests/table1_no_judge.yaml` for the seven free columns.
+- **Two columns call a paid API.** Use `configs/manifests/table1_no_judge.yaml` for the seven free
+  ones.
 
-### Stage 1 — SFT
+### stage 1 — SFT
 
-Run this in the **training** environment (`whiteboardai`).
+In the **training** environment.
 
 ```bash
 whiteboard-sft \
@@ -278,16 +304,15 @@ whiteboard-sft \
     --run_name my_sft --num_train_epochs 2 --learning_rate 1e-4
 ```
 
-QLoRA: 4-bit NF4 base, LoRA r=16 α=16 on all linear layers. About 18 h on 4×H100-80GB for the
-32B backbone.
+QLoRA: 4-bit NF4 base, LoRA r=16 α=16 on all linear layers. About 18 h on 4×H100-80GB for the 32B
+backbone.
 
-### Stage 2 — on-policy distillation
+### stage 2 — on-policy distillation
 
-Needs the **distillation container**, not either conda environment: it imports
-`trl.experimental.distillation`, whose trl conflicts with the one SFT uses.
+In the **distillation container**.
 
 ```bash
-# needs exactly 3 GPUs on one node; see slurm/02_distill.sbatch
+# needs exactly 3 GPUs on one node
 PEFT_PATH=runs/DomainAdaptationVLM/my_sft/checkpoint-320 \
     bash slurm/02_distill.sbatch
 ```
@@ -305,8 +330,8 @@ configuration, and changing it changes the result.
 
 ## 4. On a cluster
 
-Four SLURM scripts, one per stage. None of them hardcodes a site: they all source
-[`env/cluster.sh`](env/cluster.sh), which is where your partition, account and GPU resources go.
+Four SLURM scripts, one per stage. None hardcodes a site: they all source `env/cluster.sh`, which
+is where your partition, account and GPU resources go.
 
 ```bash
 cp env/cluster.local.sh.example env/cluster.local.sh   # edit this one; it is gitignored
@@ -330,54 +355,103 @@ submission without queueing it.
 
 ---
 
-## 5. Extend the benchmark
+## 5. The checkpoints
 
-**Contributions are welcome, and new tasks especially.** The benchmark covers nine tasks across
-three families; the interesting gaps are the ones we did not think of.
+Three distilled models, one per backbone, merged from their LoRA adapters and ready to load. Each
+is the final distillation checkpoint of its run; every other checkpoint in the paper is
+reproducible with `01_sft.sbatch` followed by `02_distill.sbatch`.
 
-A task is one class. It generates its own samples, renders its own ground truth, and names the
-scorer it wants — the harness picks the scorer from the *data*, so nothing central needs to know
-your task exists.
+| backbone | checkpoint | dtype | size |
+|---|---|---|---|
+| Qwen3-VL-32B-Instruct | `sketchingsquad/whiteboard-qwen3-vl-32b` | **float16** | 63 GB |
+| Qwen3.5-27B | `sketchingsquad/whiteboard-qwen35-27b` | bfloat16 | 51 GB |
+| Gemma-4-E4B-it | `sketchingsquad/whiteboard-gemma4-e4b` | bfloat16 | 15 GB |
 
 ```python
-class MyTask(SketchBenchmark):
-    def getSaveName(self):          return "my_task"
-    def create_single_random_sample(self, seed): ...   # the stimulus
-    def create_gt(self, sample):    ...                # the reference drawing, as SVG paths
-    def create_prompt(self, sample): ...               # what the model is asked
+from transformers import AutoModelForImageTextToText, AutoProcessor
+
+model = AutoModelForImageTextToText.from_pretrained(
+    "sketchingsquad/whiteboard-qwen3-vl-32b", torch_dtype="auto", device_map="auto")
+processor = AutoProcessor.from_pretrained("sketchingsquad/whiteboard-qwen3-vl-32b")
 ```
 
-Register it in [`whiteboard/data/generate.py`](whiteboard/data/generate.py), add a block to a data
-config, and it generates, scores and reports alongside the rest.
+They emit SVG `<path>` elements inside an `<answer>` block. `whiteboard.utils.parse_markup`
+extracts them and `whiteboard.evaluation.rendering_fn` rasterizes them.
 
-[`docs/CONTRIBUTING_TASKS.md`](docs/CONTRIBUTING_TASKS.md) walks through a real task end to end,
-including how to choose a scorer and how to check that your ground truth is actually reachable —
-the most common defect in a new task is a reference drawing no model could produce, which looks
-like a hard task and is really a broken one.
+Three things that will bite you:
+
+- **The Qwen3-VL merge is fp16, not bf16.** The other two are bf16. That is a property of how the
+  merge was written rather than a choice, and we release it as it was evaluated rather than
+  re-merging and publishing numbers we did not measure. If you re-merge in bf16, say so.
+- **Gemma-4 must be benchmarked with thinking enabled.** Its distillation checkpoints were trained
+  on thinking prompts; benchmarking one as an instruct model measures the wrong thing.
+- **Checkpoint selection used render error, not loss.** The best checkpoint of a distillation run
+  is the one with the fewest unrenderable outputs — a more reliable signal than eval loss here.
+
+`commercials_inference.py` picks dtype, thinking mode and prompt delimiters by substring-matching
+the model name, a habit from the lab repo where run names encoded all of this. It is fragile, so
+released checkpoints declare their family in `config.json` and that wins over the name:
+
+```json
+{ "whiteboard_model_family": "qwen3-vl" }
+```
+
+This is also why the repository names keep the hyphen — the needle is `qwen3-vl`, and
+`whiteboard-qwen3vl-32b` would match nothing and fall through to the defaults. Keep the needle in
+the path for any checkpoint of your own, and set the field as well.
 
 ---
 
-## Models
+## 6. Reproducing the paper
 
-Three distilled checkpoints, one per backbone, merged and ready to load.
+```bash
+python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+    --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only
 
-| backbone | checkpoint | size |
-|---|---|---|
-| Qwen3-VL-32B-Instruct | `sketchingsquad/whiteboard-qwen3-vl-32b` | 63 GB (fp16) |
-| Qwen3.5-27B | `sketchingsquad/whiteboard-qwen35-27b` | 51 GB (bf16) |
-| Gemma-4-E4B-it | `sketchingsquad/whiteboard-gemma4-e4b` | 15 GB (bf16) |
+whiteboard-benchmark --model_path sketchingsquad/whiteboard-qwen3-vl-32b \
+    --model_class Qwen3-VL-Instruct --data_path configs/manifests/table1.yaml \
+    --eval_samples 114 --use_vllm_offline true --vllm_tensor_parallel_size 4
+```
 
-Every other checkpoint in the paper is reproducible from the pipeline here. Model cards carry the
-per-model details, including which ones were trained on thinking prompts and must be benchmarked
-that way.
+To rebuild a model rather than download it, run `01_sft.sbatch` then `02_distill.sbatch`. Budget
+~18 h and ~14 h for the 32B backbone.
 
----
+### what will not match exactly
 
-## Reporting results
+**Benchmark reruns are not bit-reproducible.** vLLM's sampler varies across versions, tensor-
+parallel degrees and GPU architectures. The same checkpoint re-run on different hardware moves by
+a point or two on the accuracy columns. Compare numbers within one configuration; do not read a
+small difference from the paper's table as an effect.
 
-Two conventions, because the alternative misleads:
+**Distillation needs the pinned trl.** The tagged `trl==1.6.0` also ships
+`experimental/distillation` and will run, but it is not the same code: `VLLMGeneration` lost its
+`is_fsdp_enabled` argument, the Liger JSD path was reworked around `_ForwardRedirection`, and
+`batchmean` gained a nan guard. The paper's settings (`--beta 0 --loss_top_k 16`) never take the
+Liger path, so 1.6.0 is a reasonable base for new work — but use the pin to reproduce published
+numbers.
 
-**For the chamfer tasks, report the distance, with the renderable count beside it.** The mean is
+### the `<answer>`-tag repair
+
+One model in the paper — Qwen-VL-3.5 27B — closes `</think>` and then writes its drawing as bare
+`<path>` lines with no `<answer>` wrapper. The strict parser finds no answer, returns nothing, and
+the sample scores as a miss over the full denominator. The drawing itself is usually correct, so
+the bias is always deflation.
+
+The repair is in the parser, on by default. It is deterministic and not model-specific: it fires
+only when a prediction has a `</think>`, nothing after it opens an `<answer>`, and there is at
+least one `<path>` tag after it. On well-formed output it is a strict no-op, so it cannot move the
+number of a model that tags correctly. The count of repaired samples is reported next to each
+task's score, and `WBAI_REPAIR_ANSWER_TAGS=0` turns it off.
+
+One caveat we cannot paper over: for the two judge columns the paper reused the judge's verdicts
+from 2026-10-13 rather than re-judging the repaired predictions, so re-running those two columns
+calls the judge afresh and may differ slightly.
+
+### reporting results
+
+Two conventions, because the alternative misleads.
+
+**For the chamfer tasks, report the distance with the renderable count beside it.** The mean is
 taken over the samples that rendered, so `14.4 (6/8)` is the number and `14.4` alone is not. A
 model that renders two of eight samples beautifully is not better than one that renders all eight
 well.
@@ -387,9 +461,67 @@ not commensurable: chamfer distances, accuracies and judge verdicts do not share
 mean over them is arithmetic without meaning. Report wins/ties/losses against a named comparator
 on a named task set: *"beats the raw backbone on 7 of 9 tasks (7/0/2)"*.
 
-Also: benchmark reruns are not bit-reproducible — vLLM's sampler varies across versions and
-hardware. Compare numbers within a configuration, and expect small differences from the paper's
-table rather than reading them as an effect.
+---
+
+## 7. Adding a task
+
+**New tasks are the contribution we most want.** The benchmark covers nine; the interesting gaps
+are the ones we did not think of.
+
+A task is one class. It makes its own stimulus, makes its own reference answer, and names the
+scorer it wants — the harness reads the scorer from the *data*, so nothing central has to learn
+about your task.
+
+```python
+from whiteboard.data.dataset_utils import SketchBenchmark
+
+class MyTask(SketchBenchmark):
+    def getSaveName(self): return "my_task"          # the output folder name
+
+    def create_single_random_sample(self, seed): ...  # one item, deterministic in seed
+    def create_gt(self, sample): ...                  # the reference drawing, as SVG paths
+    def create_user_task(self, sample): ...           # what the model is asked
+    def create_grid_image(self, sample, verbose=False): ...   # the input image, or None
+    def create_fewshot_payload(self, image_dir, seed): ...    # (query, answer, image_path)
+    def create_dataset_split(self, seed, splits, num_samples): ...
+
+    def get_scoring_fn(self): return "gt_compare"     # optional; see the table below
+    def get_scoring_meta(self, sample): ...           # optional; digits and placement only
+```
+
+`whiteboard/data/tasks/trace_complex_bender.py` is the shortest real example — about 120 lines,
+all seven methods, nothing clever. Register the class in `whiteboard/data/generate.py`, give it a
+block in a data config, and it generates, scores and reports alongside everything else.
+
+| scorer | use when | reports |
+|---|---|---|
+| `gt_compare` | there is one correct drawing | chamfer distance |
+| `gt_compare_with_bg` | the stimulus is part of the answer and must be redrawn | chamfer + match accuracy |
+| `Classify_shape_and_position` | the answer is an arrangement of shapes | arrangement accuracy |
+| `CLIPScore` | many drawings are correct — "draw a cat" | top-1 / top-5 retrieval |
+| `VLM_as_judge` | correctness needs a reader, e.g. "label the axes" | judged accuracy (paid API) |
+
+Prefer a free scorer. A judge column costs money every time anyone benchmarks anything.
+
+**Then draw your ground truth and look at it.** The most common defect in a new task is a
+reference drawing no model could reasonably produce — ambiguous phrasing, an unstated convention,
+a target that depends on information the prompt never gives. It looks like a hard task; it is a
+broken one. `whiteboard-generate --write_examples` renders a few samples per task, input and
+ground truth side by side, into `<output_dir>/examples`. Then benchmark a strong model: if it
+scores near zero where a human reading the prompt would succeed, the task is underspecified.
+
+Two more, both learned the hard way:
+
+- **Watch what the metric rewards.** On a trail-following task a perfectly straight line scored
+  well, because the metric rewarded a convention of the ground truth rather than the behaviour we
+  meant to measure. Ask what the cheapest output that scores well looks like.
+- **Beware context leakage in retrieval scoring.** On sketch completion the context strokes alone
+  retrieved the right class 36.7% of the time, before the model drew anything. A retrieval score
+  needs a baseline measured on the stimulus with no prediction at all.
+
+Open a PR with the task module, its config block and a rendered example or two. Say what the task
+is meant to measure and what the ground-truth convention is — that is the part a reader cannot
+recover from the code.
 
 ---
 
@@ -409,8 +541,7 @@ configs/
 assets/               digit glyph bank, complex-figure stroke data
 scripts/              HF export, data preparation, LoRA merging
 slurm/                the four launchers
-containers/           Dockerfile.train, Dockerfile.eval
-docs/                 INSTALL, DATA, MODELS, REPRODUCE, CONTRIBUTING_TASKS
+containers/           Dockerfile.eval, Dockerfile.train
 ```
 
 ---
@@ -430,8 +561,7 @@ docs/                 INSTALL, DATA, MODELS, REPRODUCE, CONTRIBUTING_TASKS
 ## Data sources and terms
 
 Every sample here is generated by the code in `whiteboard/data/tasks/`. Nothing is scraped and
-nothing is human-annotated. Four task families are nevertheless *derived from* external work, and
-this is what came from where.
+nothing is human-annotated. Four task families are nevertheless *derived from* external work.
 
 **Sketch completion** — `sketch_completion`, `sketch_completion_with_points`, 228 of the 697
 benchmark samples. Human strokes from Eitz, Hays and Alexa, [*How Do Humans Sketch
@@ -453,8 +583,8 @@ of that set is redistributed here.
 **Complex figures** — `bender` (8 samples), `osterrieth` (11). The stroke data in
 `assets/complex_figures/` is our own vector drawing, following the published geometry of the
 Bender-Gestalt and Rey-Osterrieth figures. We distribute no clinical materials, norms or scoring
-manuals, and make no claim over the underlying figures. **These tasks are a drawing benchmark,
-not a clinical instrument; the scores this repository produces have no diagnostic meaning.**
+manuals, and make no claim over the underlying figures. **These tasks are a drawing benchmark, not
+a clinical instrument; the scores this repository produces have no diagnostic meaning.**
 
 **The checkpoints** are fine-tuned from third-party base models, each under its own licence, which
 continues to govern the derived weights: Qwen3-VL-32B-Instruct and Qwen3.5-27B under their model
