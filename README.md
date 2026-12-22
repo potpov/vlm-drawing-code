@@ -135,19 +135,10 @@ The published dataset contains the **raw layer only**. The tokenized layer is re
 | training mixture | 1.7 GB | ~985 GB |
 | benchmark | ~11 MB | ~5 GB |
 
-Tokenization is a function of six fields — `system_prompt`, `user_preamble`, `user_task`, `image`,
-`gt`, `reasoning` — plus the model family and the `add_reasoning` flag. Round-tripping a tree
-through the published format reproduces the generator's `.pt` files bit-for-bit. The benchmark
-reads the raw layer directly, so `--raw_only` is sufficient for it.
-
-Each model family needs its own tokenized tree. A `.pt` file holds ids from one processor, and
-mixing families raises no error. The `{model_class}` placeholder keeps the trees separate.
-Supported families are listed in `whiteboard/data/model_families.py`: `Qwen3-VL-Instruct`,
-`Qwen2.5-VL-Instruct`, `Qwen3.8`, `Gemma4`.
-
-A record has 17 fields, identical for every task. Images are 504×504, or 256×256 for the sketch
-tasks; `draw_common_objects` is text-only and its `image` field is null. `scoring_meta` is a
-per-task dictionary used by the digit and placement tasks, stored as a JSON string.
+The benchmark reads the raw layer directly, so `--raw_only` is sufficient for it. SFT needs the
+tokenized layer, which is specific to one tokenizer: pass the `--model_class` of the backbone you
+are training. The supported values are `Qwen3-VL-Instruct`, `Qwen2.5-VL-Instruct`, `Qwen3.8` and
+`Gemma4`, defined in `whiteboard/data/model_families.py`. Mixing families raises no error.
 
 ### Generate
 
