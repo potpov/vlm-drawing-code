@@ -15,9 +15,7 @@ drawing benchmark, and the three released checkpoints.
 | [2. Data](#2-data) | download or generate |
 | [3. Usage](#3-usage) | SFT, distillation, benchmark, SLURM |
 | [4. Checkpoints](#4-checkpoints) | the released models |
-| [5. Reproducing the paper](#5-reproducing-the-paper) | |
-| [6. Adding a task](#6-adding-a-task) | |
-| [Troubleshooting](#troubleshooting) · [Citation](#citation) · [Data sources](#data-sources-and-licensing) | |
+| [5. Adding a task](#5-adding-a-task) | |
 
 ---
 
@@ -301,84 +299,14 @@ your own checkpoints, keep the key in the path and set the field.
 
 ---
 
-## 5. Reproducing the paper
+## 5. Adding a task
 
-```bash
-python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
-    --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only
+We encourage extensions to the benchmark: new tasks are the contribution we most want.
 
-whiteboard-benchmark --model_path sketchingsquad/whiteboard-qwen3-vl-32b \
-    --model_class Qwen3-VL-Instruct --data_path configs/manifests/table1.yaml \
-    --eval_samples 114 --use_vllm_offline true --vllm_tensor_parallel_size 4
-```
-
-To retrain rather than download, run `01_sft.sbatch` then `02_distill.sbatch`. Budget ~18 h and
-~14 h for the 32B backbone.
-
-### Reproducibility notes
-
-Benchmark reruns are not bit-reproducible. vLLM's sampler varies across versions, tensor-parallel
-degrees and GPU architectures, and the same checkpoint re-run on different hardware moves by one
-or two points on the accuracy columns. Compare numbers within a single configuration.
-
-Distillation requires the pinned `trl`. The released `trl==1.6.0` also ships
-`experimental/distillation` and will run, but it is not the same code: `VLLMGeneration` lost its
-`is_fsdp_enabled` argument, the Liger JSD path was reworked around `_ForwardRedirection`, and
-`batchmean` gained a nan guard. The paper's settings (`--beta 0 --loss_top_k 16`) do not use the
-Liger path, so 1.6.0 is a valid base for new work, but the pin is required to reproduce published
-numbers.
-
-### The `<answer>`-tag repair
-
-Qwen-VL-3.5 27B closes `</think>` and then writes its drawing as bare `<path>` lines without an
-`<answer>` wrapper. The strict parser returns nothing and the sample is scored as a miss, which
-deflates the result even though the drawing is usually correct.
-
-The repair is part of the parser and is enabled by default. It applies only when a prediction
-contains `</think>`, nothing after it opens an `<answer>`, and at least one `<path>` tag follows.
-On well-formed output it is a no-op. The number of repaired samples is reported next to each
-task's score. Set `WBAI_REPAIR_ANSWER_TAGS=0` to disable it.
-
-For the two judge columns, the paper reused the judge verdicts from 2026-10-13 rather than
-re-judging the repaired predictions. Re-running those columns calls the judge again and may give
-slightly different results.
-
-### Reporting results
-
-For the chamfer tasks, report the distance together with the renderable count, for example
-`14.4 (6/8)`. The mean is taken over the samples that rendered.
-
-For a single-number summary, report tasks won against a named comparator on a named task set, for
-example "7 of 9 tasks (7/0/2)". Do not average across columns: chamfer distances, accuracies and
-judge verdicts do not share a scale.
-
----
-
-## 6. Adding a task
-
-A task is a single class. It generates its own samples, produces its own reference drawing, and
-declares the scorer it needs. The harness reads the scorer from the data, so no central registry
-has to change.
-
-```python
-from whiteboard.data.dataset_utils import SketchBenchmark
-
-class MyTask(SketchBenchmark):
-    def getSaveName(self): return "my_task"           # output folder name
-
-    def create_single_random_sample(self, seed): ...  # one item, deterministic in seed
-    def create_gt(self, sample): ...                  # reference drawing, as SVG paths
-    def create_user_task(self, sample): ...           # the prompt
-    def create_grid_image(self, sample, verbose=False): ...   # input image, or None
-    def create_fewshot_payload(self, image_dir, seed): ...    # (query, answer, image_path)
-    def create_dataset_split(self, seed, splits, num_samples): ...
-
-    def get_scoring_fn(self): return "gt_compare"     # optional, see below
-    def get_scoring_meta(self, sample): ...           # optional, digit and placement tasks only
-```
-
-`whiteboard/data/tasks/trace_complex_bender.py` is a short complete example (~120 lines). Register
-the class in `whiteboard/data/generate.py` and add a block to a data config.
+A task is a single class in `whiteboard/data/tasks/`;
+`whiteboard/data/tasks/trace_complex_bender.py` is a short complete example. Register it in
+`whiteboard/data/generate.py` and add a block to a data config, and it generates, scores and
+reports alongside the existing tasks.
 
 | scorer | use when | reports |
 |---|---|---|
@@ -388,99 +316,21 @@ the class in `whiteboard/data/generate.py` and add a block to a data config.
 | `CLIPScore` | many drawings are correct, e.g. "draw a cat" | top-1 / top-5 retrieval |
 | `VLM_as_judge` | correctness requires a reader, e.g. "label the axes" | judged accuracy (paid API) |
 
-Use a free scorer where possible; judge columns call a paid API on every run.
+`whiteboard-generate --write_examples` renders a few samples per task, input and ground truth side
+by side, into `<output_dir>/examples`. Use it to check the reference drawing before submitting.
 
-Before submitting, verify the ground truth is reachable. `whiteboard-generate --write_examples`
-renders a few samples per task, input and ground truth side by side, into `<output_dir>/examples`.
-Then benchmark a strong model: a score near zero where a human reading the prompt would succeed
-usually means the task is underspecified rather than hard.
-
-Two further points:
-
-- Check what the metric rewards. On a trail-following task a straight line scored well because the
-  metric rewarded a convention of the ground truth rather than the intended behaviour.
-- Retrieval scorers need a baseline. On sketch completion the context strokes alone retrieved the
-  correct class 36.7% of the time, before any prediction.
-
-Open a pull request with the task module, its config block and a rendered example. Describe what
-the task measures and what the ground-truth convention is.
-
----
-
-## Troubleshooting
-
-| symptom | cause | fix |
-|---|---|---|
-| vLLM workers fail at `init_device` with CUDA Error 803 | vLLM images prepend a forward-compatibility `libcuda` built for pre-r580 drivers, which shadows a newer host driver | `export VLLM_ENABLE_CUDA_COMPATIBILITY=0`, or `=1` on drivers older than r580 |
-| training hangs with no log output and no GPU activity | NCCL P2P transport hangs on PCIe-only multi-GPU topologies | `export NCCL_P2P_DISABLE=1` |
-| `Trainer` init fails importing DeepSpeed | accelerate imports DeepSpeed whenever it is installed, and it requires a CUDA toolchain | uninstall `deepspeed` unless using ZeRO-3 |
-| tasks with SVG `<text>` score zero | no font installed | install `fonts-dejavu-core` |
-
-The SLURM scripts handle the first three automatically.
-
----
-
-## Repository layout
-
-```
-whiteboard/           the package
-    data/             generators, tokenization, model families
-    data/tasks/       one module per task
-    evaluation/       scoring, rendering, judges, result writer
-    experiments/      sft.py, distill.py, benchmark.py
-    cli/              console entry points
-configs/
-    data/             generation configs
-    manifests/        training and evaluation manifests
-    accelerate/       accelerate and deepspeed configs
-assets/               digit glyph bank, complex-figure stroke data
-scripts/              Hugging Face export, data preparation, LoRA merging
-slurm/                cluster scripts
-containers/           Dockerfile.eval, Dockerfile.train
-```
+Open a pull request with the task module, its config block and a rendered example.
 
 ---
 
 ## Citation
 
 ```bibtex
-@article{whiteboardai,
+@article{cipriano2026drawing,
   title   = {Measuring and Improving Drawing Abilities in Vision-Language Models
              through the Lens of Human Cognition},
-  author  = {<authors>},
-  journal = {<venue>},
+  author  = {Cipriano, Marco and Gao, Hannah and Shenfeld, Idan and
+             de Melo, Gerard and Torralba, Antonio and Vinker, Yael},
   year    = {2026}
 }
 ```
-
-## Data sources and licensing
-
-All samples are generated by the code in `whiteboard/data/tasks/`. Nothing is scraped or
-human-annotated. Four task families derive from external sources.
-
-**Sketch completion** (`sketch_completion`, `sketch_completion_with_points`; 228 of the 697
-benchmark samples). Human sketch strokes from Eitz, Hays and Alexa, [*How Do Humans Sketch
-Objects?*](https://cybertron.cg.tu-bs.de/eitz/projects/classifysketch/) (SIGGRAPH 2012), used as
-the stimulus and the reference completion. Fetched from `sketchingsquad/TU_partial`, a
-stroke-split derivative we published. The project page states CC BY 4.0; some third-party mirrors
-tag the same data non-commercial. Verify the terms before redistributing.
-
-**Object sketching** (`draw_common_objects`). Category list and CLIP gallery from
-[QuickDraw](https://github.com/googlecreativelab/quickdraw-dataset), CC BY 4.0, fetched from
-`sketchingsquad/QuickdrawHDexamples`.
-
-**Digit tasks** (`digit_task_mixed`, `place_one_digit`, `place_next_digit`). The glyph bank in
-`assets/digits/` is our own vector tracing, following the pen-trajectory conventions of the UCI
-[Pen-Based Recognition of Handwritten Digits](https://archive.ics.uci.edu/dataset/81/) dataset.
-That dataset is not redistributed here.
-
-**Complex figures** (`bender`, `osterrieth`). The stroke data in `assets/complex_figures/` is our
-own vector drawing, following the published geometry of the Bender-Gestalt and Rey-Osterrieth
-figures. No clinical materials, norms or scoring manuals are distributed. These tasks are a
-drawing benchmark and not a clinical instrument; the scores have no diagnostic meaning.
-
-**Checkpoints.** The released models are fine-tuned from third-party base models, each governed by
-its own licence: Qwen3-VL-32B-Instruct and Qwen3.5-27B under their model cards, and Gemma-4-E4B-it
-under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms).
-
-The code licence is to be confirmed. The generated data is our own and is released with the code.
