@@ -58,13 +58,18 @@ the code uses sdpa.
 
 ### Docker images
 
+The images the paper's runs used are published:
+
 ```bash
-docker build -f containers/Dockerfile.eval  -t whiteboardai-eval  .
-docker build -f containers/Dockerfile.train -t whiteboardai-train .
+docker pull potpov/sketch-vllm:v4                 # benchmark
+docker pull potpov/sketch-vllm:v5-trl-deepspeed   # distillation
 ```
 
-Both carry vLLM 0.20.1 on torch 2.11. `Dockerfile.train` pins the `trl` commit used for
-distillation.
+Under Enroot/pyxis, pass them as `--container-image=docker://potpov/sketch-vllm:v4`.
+
+Both carry vLLM 0.20.1 on torch 2.11; the distillation image also carries the `trl` commit the
+distillation trainer needs. `containers/` holds the Dockerfiles for both, if you want to rebuild
+rather than pull.
 
 ### API keys (optional)
 
