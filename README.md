@@ -264,8 +264,9 @@ model = AutoModelForImageTextToText.from_pretrained(
 processor = AutoProcessor.from_pretrained("sketchingsquad/whiteboard-qwen3-vl-32b")
 ```
 
-The models emit SVG `<path>` elements inside an `<answer>` block. `whiteboard.utils.parse_markup`
-extracts them; `whiteboard.evaluation.rendering_fn` rasterizes them.
+The models emit a series of polyline drawing commands as SVG `<path>` elements inside an
+`<answer>` block. `whiteboard.utils.parse_markup` extracts them;
+`whiteboard.evaluation.rendering_fn` rasterizes them.
 
 Notes:
 
