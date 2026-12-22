@@ -25,6 +25,11 @@
 # the nine columns (the cap can only lower a per-task count, never raise it), so numbers from a
 # smaller value are not comparable with the paper. Lower it only for a smoke test.
 #
+# OUR CHECKPOINTS NEED BENCH_IS_THINKING=1. All three released checkpoints were distilled on
+# thinking prompts. Their names carry neither "thinking" nor "instruct", and the family specs
+# leave the question open, so the default resolves to INSTRUCT -- in which about half the outputs
+# never close </answer> and the scores mean nothing.
+#
 # TWO COLUMNS CALL A PAID API. text_instructed_shapes and functions are graded by a VLM judge
 # over OPENAI_API_KEY -- roughly 150 judged samples per run, on your account. Set
 # SKIP_JUDGE_TASKS=1 to run the seven free columns only.

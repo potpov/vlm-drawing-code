@@ -275,11 +275,16 @@ The models emit a series of polyline drawing commands as SVG `<path>` elements i
 `<answer>` block. `whiteboard.utils.parse_markup` extracts them;
 `whiteboard.evaluation.rendering_fn` rasterizes them.
 
-Notes:
+All three are distillation checkpoints, trained on thinking prompts, so benchmark them with
+thinking enabled:
 
-- The Qwen3-VL checkpoint is merged in float16; the other two are bfloat16.
-- Gemma 4 must be benchmarked with thinking enabled. Its distillation checkpoints were trained on
-  thinking prompts.
+```bash
+MODEL_PATH=sketchingsquad/whiteboard-gemma4-e4b BENCH_IS_THINKING=1 \
+    sbatch ... slurm/03_benchmark.sbatch
+```
+
+Without it they run in instruct mode, where about half the outputs never close `</answer>` and
+the scores mean nothing.
 
 To benchmark your own checkpoints, set `whiteboard_model_family` in their `config.json` to one of
 the keys in `_MODEL_SPECS`, for example `"qwen3-vl"`. Without it the loader infers the family from
