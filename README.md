@@ -246,9 +246,9 @@ without queueing it.
 
 ## 4. Checkpoints
 
-Three distilled models, one per backbone, merged from their LoRA adapters. Each is the final
-distillation checkpoint of its run. All other checkpoints in the paper can be reproduced with
-`01_sft.sbatch` followed by `02_distill.sbatch`.
+We publish our three final distilled models, one per backbone, merged from their LoRA adapters.
+All other checkpoints in the paper can be reproduced with `01_sft.sbatch` followed by
+`02_distill.sbatch`.
 
 | backbone | checkpoint | dtype | size |
 |---|---|---|---|
