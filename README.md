@@ -54,8 +54,7 @@ pip install -e .
 
 `flash-attn` is not installed by the requirements files, because it compiles against the torch
 already present: `pip install flash-attn==2.8.3 --no-build-isolation`. It is optional; without it
-the code uses sdpa. Gemma 4 always uses sdpa, because its head_dim of 512 exceeds FlashAttention
-2's limit.
+the code uses sdpa.
 
 ### Docker images
 
