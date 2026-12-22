@@ -73,8 +73,7 @@ cp .env.example .env
 ```
 
 Two of the nine benchmark columns are graded by a VLM judge and require an API key
-(~150 calls per run). Everything else runs without an account. Weights & Biases is disabled by
-default; results are written to disk.
+(~150 calls per run). Everything else runs without an account.
 
 ### Verify
 
@@ -113,6 +112,10 @@ python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
     --model_class Qwen3-VL-Instruct --out data/training_tasks --workers 32
 ```
 
+`--model_class` is the backbone family the data is prepared for: `Qwen3-VL-Instruct`,
+`Qwen2.5-VL-Instruct`, `Qwen3.8` or `Gemma4`. `--raw_only` skips the tokenized layer, which the
+benchmark does not need.
+
 Scripts read `WBAI_DATA_ROOT` (default `./data`). Config paths use a `{data_root}` placeholder, so
 no path needs editing.
 
@@ -133,11 +136,6 @@ The published dataset contains the **raw layer only**. The tokenized layer is re
 |---|---|---|
 | training mixture | 1.7 GB | ~985 GB |
 | benchmark | ~11 MB | ~5 GB |
-
-The benchmark reads the raw layer directly, so `--raw_only` is sufficient for it. SFT needs the
-tokenized layer, which is specific to one tokenizer: pass the `--model_class` of the backbone you
-are training. The supported values are `Qwen3-VL-Instruct`, `Qwen2.5-VL-Instruct`, `Qwen3.8` and
-`Gemma4`, defined in `whiteboard/data/model_families.py`. Mixing families raises no error.
 
 ### Generate
 
