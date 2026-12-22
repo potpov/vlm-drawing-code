@@ -13,11 +13,10 @@ drawing benchmark, and the three released checkpoints.
 |---|---|
 | [1. Installation](#1-installation) | environments and dependencies |
 | [2. Data](#2-data) | download or generate |
-| [3. Usage](#3-usage) | benchmark, SFT, distillation |
-| [4. SLURM](#4-slurm) | cluster scripts |
-| [5. Checkpoints](#5-checkpoints) | the released models |
-| [6. Reproducing the paper](#6-reproducing-the-paper) | |
-| [7. Adding a task](#7-adding-a-task) | |
+| [3. Usage](#3-usage) | SFT, distillation, benchmark, SLURM |
+| [4. Checkpoints](#4-checkpoints) | the released models |
+| [5. Reproducing the paper](#5-reproducing-the-paper) | |
+| [6. Adding a task](#6-adding-a-task) | |
 | [Troubleshooting](#troubleshooting) · [Citation](#citation) · [Data sources](#data-sources-and-licensing) | |
 
 ---
@@ -60,42 +59,15 @@ already present: `pip install flash-attn==2.8.3 --no-build-isolation`. It is opt
 the code uses sdpa. Gemma 4 always uses sdpa, because its head_dim of 512 exceeds FlashAttention
 2's limit.
 
-### Docker — benchmark and distillation
+### Docker images
 
 ```bash
 docker build -f containers/Dockerfile.eval  -t whiteboardai-eval  .
 docker build -f containers/Dockerfile.train -t whiteboardai-train .
 ```
 
-Both images carry vLLM 0.20.1 on torch 2.11. `Dockerfile.train` also pins the exact `trl` commit
-used for distillation, installed last with `--no-deps` so that pip does not replace it with a
-released version. `trl.experimental.distillation` has changed since our runs, so the pin is
-required.
-
-### Benchmark without Docker
-
-A conda environment for the benchmark is also provided. It cannot be merged with the training
-environment: vLLM requires torch 2.11 and SFT requires torch 2.8.
-
-```bash
-conda env create -f environment-eval.yml
-conda activate whiteboardai-eval && pip install -e .
-```
-
-`requirements/eval.txt` is the pip equivalent. It is standalone and installs its own torch through
-vLLM, so do not install it on top of the training environment.
-
-### System packages
-
-Scoring rasterizes predictions with cairo. A font must be installed, otherwise tasks that render
-SVG `<text>` produce blank images and score zero.
-
-```bash
-sudo apt-get install libcairo2 libpango-1.0-0 libpangocairo-1.0-0 \
-                     libgdk-pixbuf-2.0-0 fonts-dejavu-core
-```
-
-Both conda environments install these from conda-forge. Skip this step when using conda.
+Both carry vLLM 0.20.1 on torch 2.11. `Dockerfile.train` pins the `trl` commit used for
+distillation.
 
 ### API keys (optional)
 
@@ -145,7 +117,7 @@ python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
 ```
 
 Scripts read `WBAI_DATA_ROOT` (default `./data`). Config paths use a `{data_root}` placeholder, so
-no path needs editing. Either environment can run this step.
+no path needs editing.
 
 ### Layout
 
@@ -199,65 +171,9 @@ A data config sets the output folder and gives each task its per-split sample co
 task-specific parameters. `configs/data/benchmark.yaml` is commented task by task. Generation is
 deterministic given a seed.
 
-Regenerating `benchmark.yaml` from a clean checkout reproduces all 697 benchmark records exactly:
-identical ground truth, identical prompts, pixel-identical images.
-
-The training mixture regenerates as equivalent data, not identical bytes. The generators changed
-after the 2026-08-19 build, mainly in the wording of digit-task derivations. Use the published
-dataset to reproduce the paper's training runs.
-
-Two tasks fetch source data from public Hugging Face datasets at generation time:
-`sketch_completion` and `sketch_completion_with_points` from `sketchingsquad/TU_partial`, and
-`draw_common_objects` from `sketchingsquad/QuickdrawHDexamples`. Both are ungated. On an offline
-node, pre-fetch them into `HF_HOME`. All other tasks generate from code and `assets/`.
-
-### Benchmark contents
-
-697 samples across nine columns:
-
-| column | n | metric |
-|---|---:|---|
-| bender | 8 | chamfer distance |
-| osterrieth | 11 | chamfer distance |
-| complete_easy_shapes | 100 | `chamfer_match_acc` |
-| draw_common_objects | 100 | `clipscore_top1_acc` |
-| shape_arrangements | 100 | `shape_arrangement_acc` |
-| sketch_completion | 114 | `clipscore_top1_acc` |
-| sketch_completion_with_points | 114 | `clipscore_top1_acc` |
-| text_instructed_shapes | 100 | `vlm_judge_acc` (paid) |
-| functions | 50 | `vlm_judge_acc` (paid) |
-
-`complete_easy_shapes` reports an accuracy rather than a distance because the task is whether the
-shape closed.
-
-The training mixture is 82,791 samples across three families: Visual Reproduction (25,000),
-Attention and Tracing (47,818) and Numerical Reasoning (9,973).
-
 ---
 
 ## 3. Usage
-
-### Benchmark
-
-Run in the benchmark container. Works with the released checkpoints, open-weights backbones and
-commercial APIs.
-
-```bash
-whiteboard-benchmark \
-    --model_path sketchingsquad/whiteboard-qwen3-vl-32b \
-    --model_class Qwen3-VL-Instruct \
-    --data_path configs/manifests/table1.yaml \
-    --eval_samples 114 \
-    --use_vllm_offline true --vllm_tensor_parallel_size 4
-```
-
-Output goes to `runs/<project>/<run_name>/`: `predictions/<mode>__<task>.jsonl` per sample and
-`metrics.json` per task. Set `WANDB_MODE=online` to log to Weights & Biases with rendered images.
-
-- `--eval_samples` must be at least 114. It is a per-task cap, so a lower value truncates five of
-  the nine columns and the results are not comparable with the paper.
-- `text_instructed_shapes` and `functions` call a paid API. Use
-  `configs/manifests/table1_no_judge.yaml` to run the seven free columns.
 
 ### SFT
 
@@ -290,15 +206,35 @@ by the adapter, so the run restores the base model's general reasoning in the fi
 The prompts are general reasoning instructions, not drawing tasks (`--draw_samples 0`). This is
 the configuration used in the paper.
 
----
+### Benchmark
 
-## 4. SLURM
-
-Four scripts, one per stage. Site settings (partition, account, GPU resources) live in
-`env/cluster.sh`; no script hardcodes them.
+Run in the benchmark container. Works with the released checkpoints, open-weights backbones and
+commercial APIs.
 
 ```bash
-cp env/cluster.local.sh.example env/cluster.local.sh   # edit this file; it is gitignored
+whiteboard-benchmark \
+    --model_path sketchingsquad/whiteboard-qwen3-vl-32b \
+    --model_class Qwen3-VL-Instruct \
+    --data_path configs/manifests/table1.yaml \
+    --eval_samples 114 \
+    --use_vllm_offline true --vllm_tensor_parallel_size 4
+```
+
+Output goes to `runs/<project>/<run_name>/`: `predictions/<mode>__<task>.jsonl` per sample and
+`metrics.json` per task. Set `WANDB_MODE=online` to log to Weights & Biases with rendered images.
+
+- `--eval_samples` must be at least 114. It is a per-task cap, so a lower value truncates five of
+  the nine columns and the results are not comparable with the paper.
+- `text_instructed_shapes` and `functions` call a paid API. Use
+  `configs/manifests/table1_no_judge.yaml` to run the seven free columns.
+
+### SLURM
+
+Each stage can be run as a SLURM job with the scripts in `slurm/`. Set your partition, account and
+GPU resources in `env/cluster.local.sh`, then submit.
+
+```bash
+cp env/cluster.local.sh.example env/cluster.local.sh
 source env/cluster.sh
 
 sbatch $(sbatch_common_args "$GRES_CPU")     slurm/00_generate_data.sbatch
@@ -319,7 +255,7 @@ without queueing it.
 
 ---
 
-## 5. Checkpoints
+## 4. Checkpoints
 
 Three distilled models, one per backbone, merged from their LoRA adapters. Each is the final
 distillation checkpoint of its run. All other checkpoints in the paper can be reproduced with
@@ -365,7 +301,7 @@ your own checkpoints, keep the key in the path and set the field.
 
 ---
 
-## 6. Reproducing the paper
+## 5. Reproducing the paper
 
 ```bash
 python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
@@ -418,7 +354,7 @@ judge verdicts do not share a scale.
 
 ---
 
-## 7. Adding a task
+## 6. Adding a task
 
 A task is a single class. It generates its own samples, produces its own reference drawing, and
 declares the scorer it needs. The harness reads the scorer from the data, so no central registry
@@ -479,7 +415,6 @@ the task measures and what the ground-truth convention is.
 | training hangs with no log output and no GPU activity | NCCL P2P transport hangs on PCIe-only multi-GPU topologies | `export NCCL_P2P_DISABLE=1` |
 | `Trainer` init fails importing DeepSpeed | accelerate imports DeepSpeed whenever it is installed, and it requires a CUDA toolchain | uninstall `deepspeed` unless using ZeRO-3 |
 | tasks with SVG `<text>` score zero | no font installed | install `fonts-dejavu-core` |
-| conda cannot resolve `environment-eval.yml` | CUDA version conflict | use `containers/Dockerfile.eval` |
 
 The SLURM scripts handle the first three automatically.
 
