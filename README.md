@@ -276,17 +276,9 @@ Notes:
 - Checkpoint selection used render error, not eval loss. The best checkpoint of a distillation run
   is the one with the fewest unrenderable outputs.
 
-`commercials_inference.py` selects dtype, thinking mode and prompt delimiters by substring-matching
-the model name. Released checkpoints declare their family explicitly in `config.json`, and that
-declaration takes precedence:
-
-```json
-{ "whiteboard_model_family": "qwen3-vl" }
-```
-
-The value must match one of the keys in `_MODEL_SPECS`. This is why the repository names keep the
-hyphen: the key is `qwen3-vl`, and a name such as `whiteboard-qwen3vl-32b` would not match. For
-your own checkpoints, keep the key in the path and set the field.
+To benchmark a checkpoint of your own, set `whiteboard_model_family` in its `config.json` to one
+of the keys in `_MODEL_SPECS`, for example `"qwen3-vl"`. Without it the loader infers the family
+from the model name and may silently pick the wrong dtype or thinking mode.
 
 ---
 
