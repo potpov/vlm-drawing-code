@@ -270,12 +270,9 @@ The models emit a series of polyline drawing commands as SVG `<path>` elements i
 
 Notes:
 
-- The Qwen3-VL checkpoint is merged in float16; the other two are bfloat16. It is released in the
-  precision it was evaluated in. Re-merging in bfloat16 may shift the numbers slightly.
+- The Qwen3-VL checkpoint is merged in float16; the other two are bfloat16.
 - Gemma 4 must be benchmarked with thinking enabled. Its distillation checkpoints were trained on
   thinking prompts.
-- Checkpoint selection used render error, not eval loss. The best checkpoint of a distillation run
-  is the one with the fewest unrenderable outputs.
 
 To benchmark your own checkpoints, set `whiteboard_model_family` in their `config.json` to one of
 the keys in `_MODEL_SPECS`, for example `"qwen3-vl"`. Without it the loader infers the family from
