@@ -112,9 +112,7 @@ python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
     --model_class Qwen3-VL-Instruct --out data/training_tasks --workers 32
 ```
 
-`--model_class` is the backbone family the data is prepared for: `Qwen3-VL-Instruct`,
-`Qwen2.5-VL-Instruct`, `Qwen3.8` or `Gemma4`. `--raw_only` skips the tokenized layer, which the
-benchmark does not need.
+`--raw_only` skips the tokenized layer, which the benchmark does not need.
 
 Scripts read `WBAI_DATA_ROOT` (default `./data`). Config paths use a `{data_root}` placeholder, so
 no path needs editing.
@@ -157,6 +155,11 @@ A data config sets the output folder and gives each task its per-split sample co
 task-specific parameters. `configs/data/benchmark.yaml` is commented task by task. Generation is
 deterministic given a seed.
 
+`--model_class` selects the tokenizer, and generation writes the tokenized layer that SFT reads,
+so generate with the backbone you intend to train: `Qwen3-VL-Instruct`, `Qwen2.5-VL-Instruct`,
+`Qwen3.8` or `Gemma4`. To convert an existing tree to another family without regenerating, use
+`whiteboard/data/retokenize.py`.
+
 ---
 
 ## 3. Usage
@@ -184,10 +187,6 @@ Run in the distillation container. Requires exactly 3 GPUs on one node.
 PEFT_PATH=runs/DomainAdaptationVLM/my_sft/checkpoint-320 \
     bash slurm/02_distill.sbatch
 ```
-
-The student generates, the frozen teacher scores those generations, and the student is trained
-toward the teacher's distribution. Teacher and student share the same base model and differ only
-by the adapter, so the run restores the base model's general reasoning in the fine-tuned adapter.
 
 The prompts are general reasoning instructions, not drawing tasks (`--draw_samples 0`). This is
 the configuration used in the paper.
