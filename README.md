@@ -326,11 +326,14 @@ Open a pull request with the task module, its config block and a rendered exampl
 ## Citation
 
 ```bibtex
-@article{cipriano2026drawing,
-  title   = {Measuring and Improving Drawing Abilities in Vision-Language Models
-             through the Lens of Human Cognition},
-  author  = {Cipriano, Marco and Gao, Hannah and Shenfeld, Idan and
-             de Melo, Gerard and Torralba, Antonio and Vinker, Yael},
-  year    = {2026}
+@misc{cipriano2026drawing,
+  title         = {Measuring and Improving Drawing Abilities in Vision-Language Models
+                   through the Lens of Human Cognition},
+  author        = {Cipriano, Marco and Gao, Hannah and Shenfeld, Idan and
+                   de Melo, Gerard and Torralba, Antonio and Vinker, Yael},
+  year          = {2026},
+  eprint        = {2612.37223},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2612.37223}
 }
 ```
