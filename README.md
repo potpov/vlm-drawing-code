@@ -1,11 +1,10 @@
-# WhiteboardAI
+# Measuring and Improving Drawing Abilities in Vision-Language Models through the Lens of Human Cognition
 
-Official repository for the paper **Measuring and Improving Drawing Abilities in Vision-Language
-Models through the Lens of Human Cognition**.
+Marco Cipriano, Hannah Gao, Idan Shenfeld, Gerard de Melo, Antonio Torralba, Yael Vinker
 
 [Project page](https://potpov.github.io/vlm-drawing/) · [Models and data](https://huggingface.co/sketchingsquad)
 
-It contains the two-stage training recipe (supervised fine-tuning followed by on-policy
+This repository holds the two-stage training recipe (supervised fine-tuning followed by on-policy
 distillation), the generators for the training and benchmark data, the nine-task drawing
 benchmark, and the three released checkpoints.
 
@@ -21,7 +20,10 @@ benchmark, and the three released checkpoints.
 
 ## 1. Installation
 
-Training and inference require GPUs. Data generation and scoring run on CPU.
+SFT runs on 4 GPUs and takes about 4 h for the 4B backbone, about 19 h for the 27B one.
+On-policy distillation runs on 3 GPUs and takes about 6 h and about 24 h respectively. Data
+generation and scoring run on CPU. The data is on the Hugging Face Hub and has to be tokenized
+for one model family before SFT.
 
 We used a Python environment for data generation and SFT, and vLLM inside a Docker container for
 the benchmark and for distillation.
@@ -29,8 +31,8 @@ the benchmark and for distillation.
 | stage | environment |
 |---|---|
 | data generation, SFT | conda env `whiteboardai` |
-| benchmark | `containers/Dockerfile.eval` |
-| on-policy distillation | `containers/Dockerfile.train` |
+| benchmark | `potpov/sketch-vllm:v4` |
+| on-policy distillation | `potpov/sketch-vllm:v5-trl-deepspeed` |
 
 ### Python environment — data generation and SFT
 
