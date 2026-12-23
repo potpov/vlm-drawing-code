@@ -24,12 +24,15 @@
 <p align="left">
   <a href="https://arxiv.org/abs/2612.37223">📄 Paper</a> •
   <a href="https://potpov.github.io/vlm-drawing/">🌐 Project Page</a> •
-  <a href="https://huggingface.co/sketchingsquad">🤗 Models &amp; Data</a> •
-  <a href="#-1-installation">Installation</a> •
-  <a href="#-2-data">Data</a> •
-  <a href="#-3-usage">Usage</a> •
-  <a href="#-4-checkpoints">Checkpoints</a> •
-  <a href="#-5-adding-a-task">Contribute</a>
+  <a href="https://huggingface.co/sketchingsquad">🤗 Models &amp; Data</a>
+</p>
+
+<p align="left">
+  <a href="https://github.com/potpov/vlm-drawing-code#-1-installation">Installation</a> •
+  <a href="https://github.com/potpov/vlm-drawing-code#-2-data">Data</a> •
+  <a href="https://github.com/potpov/vlm-drawing-code#-3-usage">Usage</a> •
+  <a href="https://github.com/potpov/vlm-drawing-code#-4-checkpoints">Checkpoints</a> •
+  <a href="https://github.com/potpov/vlm-drawing-code#-5-adding-a-task">Contribute</a>
 </p>
 
 ---
