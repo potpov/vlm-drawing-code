@@ -1,23 +1,54 @@
-# Measuring and Improving Drawing Abilities in Vision-Language Models through the Lens of Human Cognition
+<div align="left">
 
-Marco Cipriano, Hannah Gao, Idan Shenfeld, Gerard de Melo, Antonio Torralba, Yael Vinker
+# ✏️ Measuring and Improving Drawing Abilities in Vision-Language Models through the Lens of Human Cognition
 
-[Project page](https://potpov.github.io/vlm-drawing/) · [Models and data](https://huggingface.co/sketchingsquad)
+<p align="left">
+  Marco Cipriano<sup>1</sup>,
+  Hannah Gao<sup>2</sup>,
+  Idan Shenfeld<sup>2</sup>,
+  Gerard de Melo<sup>1</sup>,
+  Antonio Torralba<sup>2</sup>,
+  Yael Vinker<sup>2</sup>
+</p>
+<p align="left">
+  <sup>1</sup>Hasso Plattner Institute, <sup>2</sup>MIT
+</p>
+
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3.10+-blue.svg" alt="Python">
+  <img src="https://img.shields.io/badge/PyTorch-2.8-ee4c2c.svg" alt="PyTorch">
+  <img src="https://img.shields.io/badge/vLLM-0.20.1-76b900.svg" alt="vLLM">
+  <img src="https://img.shields.io/badge/Models%20%26%20Data-🤗-yellow.svg" alt="Hugging Face">
+</p>
+
+<p align="left">
+  <a href="https://arxiv.org/abs/2612.37223">📄 Paper</a> •
+  <a href="https://potpov.github.io/vlm-drawing/">🌐 Project Page</a> •
+  <a href="https://huggingface.co/sketchingsquad">🤗 Models &amp; Data</a> •
+  <a href="#-1-installation">Installation</a> •
+  <a href="#-2-data">Data</a> •
+  <a href="#-3-usage">Usage</a> •
+  <a href="#-4-checkpoints">Checkpoints</a>
+</p>
+
+---
 
 This repository contains the two-stage training recipe (supervised fine-tuning and on-policy
 distillation) and the generators for the training and benchmark data.
 
+</div>
+
 | | |
 |---|---|
-| [1. Installation](#1-installation) | Environments and dependencies |
-| [2. Data](#2-data) | Download from HF or generate |
-| [3. Usage](#3-usage) | SFT, distillation, benchmark, SLURM |
-| [4. Checkpoints](#4-checkpoints) | The released models |
-| [5. Adding a task](#5-adding-a-task) | |
+| [1. Installation](#-1-installation) | Environments and dependencies |
+| [2. Data](#-2-data) | Download from HF or generate |
+| [3. Usage](#-3-usage) | SFT, distillation, benchmark, SLURM |
+| [4. Checkpoints](#-4-checkpoints) | The released models |
+| [5. Adding a task](#-5-adding-a-task) | |
 
 ---
 
-## 1. Installation
+## 🔧 1. Installation
 
 We used a Python environment for data generation and SFT, and vLLM inside a Docker container for
 the benchmark and for distillation.
@@ -82,7 +113,7 @@ Results are written to `runs/SketchBenchmark/smoke/metrics.json`.
 
 ---
 
-## 2. Data
+## 📦 2. Data
 
 ### Download
 
@@ -145,7 +176,7 @@ for an example.
 
 ---
 
-## 3. Usage
+## 🚀 3. Usage
 
 ### SFT
 
@@ -215,7 +246,7 @@ sbatch $(sbatch_common_args "$GRES_BENCH") \
 
 ---
 
-## 4. Checkpoints
+## 🤗 4. Checkpoints
 
 We provide our three final distilled models, merged from their LoRA adapters.
 
@@ -243,7 +274,7 @@ the model name and may silently pick the wrong dtype or thinking mode.
 
 ---
 
-## 5. Adding a task
+## ✨ 5. Adding a task
 
 We encourage extensions to the benchmark.
 
@@ -254,7 +285,7 @@ reports alongside the existing tasks.
 
 ---
 
-## Citation
+## 📜 Citation
 
 ```bibtex
 @misc{cipriano2026drawing,
