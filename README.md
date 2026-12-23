@@ -3,12 +3,12 @@
 ## Measuring and Improving Drawing Abilities in Vision-Language Models through the Lens of Human Cognition
 
 <p align="left">
-  Marco Cipriano<sup>1</sup>,
-  Hannah Gao<sup>2</sup>,
-  Idan Shenfeld<sup>2</sup>,
-  Gerard de Melo<sup>1</sup>,
-  Antonio Torralba<sup>2</sup>,
-  Yael Vinker<sup>2,3</sup>
+  Marco&nbsp;Cipriano<sup>1</sup>,
+  Hannah&nbsp;Gao<sup>2</sup>,
+  Idan&nbsp;Shenfeld<sup>2</sup>,
+  Gerard&nbsp;de&nbsp;Melo<sup>1</sup>,
+  Antonio&nbsp;Torralba<sup>2</sup>,
+  Yael&nbsp;Vinker<sup>2,3</sup>
 </p>
 <p align="left">
   <sup>1</sup>Hasso Plattner Institute, <sup>2</sup>MIT CSAIL, <sup>3</sup>Weizmann Institute of Science
