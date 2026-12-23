@@ -9,36 +9,42 @@ distillation) and the generators for the training and benchmark data.
 
 | | |
 |---|---|
-| [1. Installation](#1-installation) | environments and dependencies |
-| [2. Data](#2-data) | download or generate |
+| [1. Installation](#1-installation) | Environments and dependencies |
+| [2. Data](#2-data) | Download from HF or generate |
 | [3. Usage](#3-usage) | SFT, distillation, benchmark, SLURM |
-| [4. Checkpoints](#4-checkpoints) | the released models |
+| [4. Checkpoints](#4-checkpoints) | The released models |
 | [5. Adding a task](#5-adding-a-task) | |
 
 ---
 
 ## 1. Installation
 
-Data generation and scoring run on CPU. The data is on the Hugging Face Hub and has to be
-tokenized for one model family before SFT.
-
 We used a Python environment for data generation and SFT, and vLLM inside a Docker container for
 the benchmark and for distillation.
 
 | stage | environment |
 |---|---|
-| data generation, SFT | conda env `whiteboardai` |
+| data generation, SFT | local Python venv |
 | benchmark | `potpov/sketch-vllm:v4` |
 | on-policy distillation | `potpov/sketch-vllm:v5-trl-deepspeed` |
 
-### Python environment — data generation and SFT
+### Local Python environment — data generation and SFT
+
+`cairosvg` binds to a system libcairo, and rendering SVG text needs a font:
+
+```bash
+apt-get install libcairo2 libpango-1.0-0 fonts-dejavu-core
+```
 
 ```bash
 git clone https://github.com/potpov/vlm-drawing-code.git
 cd vlm-drawing-code
 
-conda env create -f environment.yml
-conda activate whiteboardai && pip install -e .
+python3.10 -m venv .venv && source .venv/bin/activate
+pip install torch==2.8.0 torchvision==0.23.0 \
+    --index-url https://download.pytorch.org/whl/cu128   # match your CUDA
+pip install -r requirements/train.txt
+pip install -e .
 ```
 
 We recommend also installing flash attention:
