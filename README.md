@@ -24,27 +24,18 @@ the benchmark and for distillation.
 
 | stage | environment |
 |---|---|
-| data generation, SFT | local Python venv |
+| data generation, SFT | conda env `vlm-drawing` |
 | benchmark | `potpov/sketch-vllm:v4` |
 | on-policy distillation | `potpov/sketch-vllm:v5-trl-deepspeed` |
 
 ### Local Python environment — data generation and SFT
 
-`cairosvg` binds to a system libcairo, and rendering SVG text needs a font:
-
-```bash
-apt-get install libcairo2 libpango-1.0-0 fonts-dejavu-core
-```
-
 ```bash
 git clone https://github.com/potpov/vlm-drawing-code.git
 cd vlm-drawing-code
 
-python3.10 -m venv .venv && source .venv/bin/activate
-pip install torch==2.8.0 torchvision==0.23.0 \
-    --index-url https://download.pytorch.org/whl/cu128   # match your CUDA
-pip install -r requirements/train.txt
-pip install -e .
+conda env create -f environment.yml
+conda activate vlm-drawing && pip install -e .
 ```
 
 We recommend also installing flash attention:

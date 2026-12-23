@@ -42,14 +42,14 @@ cd "${SLURM_SUBMIT_DIR:-$PWD}"
 source env/cluster.sh
 
 # Use the interpreter we are already running under if it can do the job -- inside the training
-# image it can -- and fall back to activating the venv otherwise. Probing beats a flag: it
+# image it can -- and fall back to activating the conda env otherwise. Probing beats a flag: it
 # needs nothing on the submit line, and in particular no `--export=ALL,VAR=...`, which on some
 # Slurm sites silently requeue-holds the job.
 if ! python -c "import trl.experimental.distillation" 2>/dev/null; then
-    [[ -f "$WBAI_VENV/bin/activate" ]] && source "$WBAI_VENV/bin/activate"
+    [[ -f "$CONDA_SH" ]] && source "$CONDA_SH" && conda activate "$WBAI_ENV"
 fi
 
-# PREFLIGHT. Distillation needs two things the training venv does NOT have: trl's
+# PREFLIGHT. Distillation needs two things the training conda env does NOT have: trl's
 # experimental distillation trainer (absent from every tagged trl release we pin for SFT) and
 # vLLM (which cannot share an env with the training torch). Checking here turns a 20-minute
 # failure deep inside the run into an immediate, explanatory one.
@@ -61,7 +61,7 @@ if [[ -n "$missing" ]]; then
 ERROR: this interpreter cannot run on-policy distillation. Missing:$missing
        ($(python -c "import sys;print(sys.executable)"))
 
-Distillation does NOT run in the training venv, by design:
+Distillation does NOT run in the training conda environment, by design:
   * the trl we pin for SFT ships no experimental.distillation
   * vLLM requires torch 2.11 while the training stack is torch 2.8
 

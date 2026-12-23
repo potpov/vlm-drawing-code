@@ -27,7 +27,7 @@ cd "${SLURM_SUBMIT_DIR:-$PWD}"
 [[ -f env/cluster.local.sh ]] && source env/cluster.local.sh
 source env/cluster.sh
 
-source "$WBAI_VENV/bin/activate"
+source "$CONDA_SH" && conda activate "$WBAI_ENV"
 
 MODEL_PATH="${MODEL_PATH:-Qwen/Qwen3-VL-32B-Instruct}"
 MODEL_CLASS="${MODEL_CLASS:-Qwen3-VL-Instruct}"
@@ -53,7 +53,7 @@ echo "run     : $RUN_NAME on $NPROC GPU(s)"
 echo "outputs : $WBAI_OUTPUT_ROOT"
 
 # Pick the accelerate config from the GPU count. ZeRO-3 is deliberately NOT the default: it
-# pulls in DeepSpeed, which wants a CUDA toolkit (CUDA_HOME and nvcc) that the training venv
+# pulls in DeepSpeed, which wants a CUDA toolkit (CUDA_HOME and nvcc) that the conda environment
 # does not ship, so it fails before training starts. Sharding parameters is also not what QLoRA
 # needs -- the 4-bit base is frozen and only the LoRA adapter and its optimizer state train, and
 # those are small. Set ACCEL_CONFIG to override.

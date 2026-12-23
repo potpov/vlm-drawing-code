@@ -5,7 +5,7 @@
 #
 # WHY IT IS NOT requirements/train.txt. SFT and distillation did NOT run in the same place:
 #
-#   SFT            host venv        python 3.10   torch 2.8.0+cu128   trl 0.24.0   no vLLM
+#   SFT            host conda env   python 3.10   torch 2.8.0+cu128   trl 0.24.0   no vLLM
 #   distillation   container        python 3.12   torch 2.11.0+cu130  trl @ main   vLLM 0.20.1
 #   benchmark      container        python 3.12   torch 2.11.0+cu130               vLLM 0.20.1
 #

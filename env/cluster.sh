@@ -23,11 +23,12 @@ export LOGDIR="${LOGDIR:-$HOME/whiteboardai-logs}"
 
 # --- Repo and environment ------------------------------------------------------------------
 export REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-export WBAI_VENV="${WBAI_VENV:-$REPO_ROOT/.venv}"                 # generate data, SFT
-export WBAI_EVAL_VENV="${WBAI_EVAL_VENV:-$REPO_ROOT/.venv-eval}"  # benchmark (vLLM)
+export CONDA_SH="${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}"
+export WBAI_ENV="${WBAI_ENV:-vlm-drawing}"             # environment.yml   — generate data, SFT
+export WBAI_EVAL_ENV="${WBAI_EVAL_ENV:-vlm-drawing}"   # environment-eval.yml — benchmark (vLLM)
 # These are two environments on purpose: vLLM requires torch 2.11 and the training stack is on
-# torch 2.8, so one venv cannot hold both. The benchmark normally runs in its container; the
-# eval venv is the fallback, and the launcher checks for vLLM and says so if it is missing.
+# torch 2.8, so one env cannot hold both. Set WBAI_EVAL_ENV=vlm-drawing-eval once you have
+# created it; the benchmark launcher checks for vLLM and says so if it is missing.
 
 # --- Data and outputs ----------------------------------------------------------------------
 # Read by whiteboard/paths.py; every config path uses the {data_root} placeholder.
@@ -43,7 +44,7 @@ export WANDB_MODE="${WANDB_MODE:-disabled}"
 
 # --- Containers --------------------------------------------------------------------------------
 # The images the paper's runs used, published on Docker Hub. Distillation needs its image; the
-# benchmark can use its own or a venv with vLLM. containers/ holds the Dockerfiles if you
+# benchmark can use its own or a conda env with vLLM. containers/ holds the Dockerfiles if you
 # would rather rebuild.
 export BENCH_IMAGE="${BENCH_IMAGE:-docker://potpov/sketch-vllm:v4}"
 export DISTILL_IMAGE="${DISTILL_IMAGE:-docker://potpov/sketch-vllm:v5-trl-deepspeed}"

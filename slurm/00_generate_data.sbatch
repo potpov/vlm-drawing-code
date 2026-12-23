@@ -27,7 +27,7 @@ cd "${SLURM_SUBMIT_DIR:-$PWD}"
 [[ -f env/cluster.local.sh ]] && source env/cluster.local.sh
 source env/cluster.sh
 
-source "$WBAI_VENV/bin/activate"
+source "$CONDA_SH" && conda activate "$WBAI_ENV"
 
 CONFIG="${CONFIG:-configs/data/benchmark.yaml}"
 MODEL_CLASS="${MODEL_CLASS:-Qwen3-VL-Instruct}"

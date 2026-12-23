@@ -25,6 +25,6 @@ export WBAI_OUTPUT_ROOT="${WBAI_OUTPUT_ROOT:-$HOME/whiteboardai-runs}"
 export LOGDIR="${LOGDIR:-$HOME/whiteboardai-logs}"
 
 # --- environments ----------------------------------------------------------------------------
-# Default to <repo>/.venv and <repo>/.venv-eval. Set these only if your venvs live elsewhere.
-# export WBAI_VENV="$HOME/venvs/whiteboard"
-# export WBAI_EVAL_VENV="$HOME/venvs/whiteboard-eval"
+export CONDA_SH="${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}"
+export WBAI_ENV="${WBAI_ENV:-vlm-drawing}"           # environment.yml
+export WBAI_EVAL_ENV="${WBAI_EVAL_ENV:-vlm-drawing-eval}"   # environment-eval.yml

@@ -15,7 +15,7 @@
 #            --output="$LOGDIR/%x-%j.out" slurm/03_benchmark.sbatch
 #
 #   The image is docker://potpov/sketch-vllm:v4, the one the paper's benchmark runs used. Drop
-#   the sbatch_container_args line to run in a venv with vLLM instead.
+#   the sbatch_container_args line to run in a conda env with vLLM instead.
 #
 # WHAT IT NEEDS ON DISK: the raw benchmark layer only, which is a few MB.
 #   python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
@@ -55,18 +55,16 @@ wbai_autoprobe_cuda_compat
 # As in 02_distill.sbatch: keep the current interpreter if it already has vLLM (the container
 # case), otherwise activate the eval environment.
 if ! python -c "import vllm" 2>/dev/null; then
-    VENV="${WBAI_EVAL_VENV:-$WBAI_VENV}"
-    [[ -f "$VENV/bin/activate" ]] && source "$VENV/bin/activate"
+    [[ -f "$CONDA_SH" ]] && source "$CONDA_SH" && conda activate "${WBAI_EVAL_ENV:-$WBAI_ENV}"
 fi
 
 # The benchmark serves the model with vLLM, which lives in the EVAL environment
-# (requirements/eval.txt) or in the benchmark container -- not in the training venv, whose
+# (environment-eval.yml) or in containers/Dockerfile.eval -- not in the training env, whose
 # torch version vLLM cannot share. Fail now rather than after the data loads.
 if ! python -c "import vllm" 2>/dev/null; then
     echo "ERROR: vLLM is not importable in $(python -c 'import sys;print(sys.executable)')." >&2
-    echo "       Create it with: python3.12 -m venv .venv-eval" >&2
-    echo "                       .venv-eval/bin/pip install -r requirements/eval.txt" >&2
-    echo "       then set WBAI_EVAL_VENV to it, or run the benchmark container." >&2
+    echo "       Create the eval env (conda env create -f environment-eval.yml) and set" >&2
+    echo "       WBAI_EVAL_ENV=vlm-drawing-eval, or run containers/Dockerfile.eval." >&2
     exit 1
 fi
 

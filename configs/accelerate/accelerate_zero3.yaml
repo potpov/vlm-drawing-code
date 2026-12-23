@@ -1,5 +1,5 @@
-# NOT the default. DeepSpeed needs a CUDA toolkit (CUDA_HOME + nvcc) that the
-# training venv does not ship; without it accelerate dies at launch with
+# NOT the default. DeepSpeed needs a CUDA toolkit (CUDA_HOME + nvcc) that
+# environment.yml does not ship; without it accelerate dies at launch with
 # MissingCUDAException. Use it only if you have the toolkit, via
 # ACCEL_CONFIG=configs/accelerate/accelerate_zero3.yaml.
 compute_environment: LOCAL_MACHINE

@@ -1,13 +1,13 @@
 # Benchmark — a STANDALONE environment. Install into its own env, not alongside the training one:
 #
-#   python3.12 -m venv .venv-eval && source .venv-eval/bin/activate
-#   pip install -r requirements/eval.txt
+#   conda env create -f environment-eval.yml
+#   conda activate vlm-drawing-eval
 #   pip install -e .
 #
 # Do NOT add `-r datagen.txt` to this file. That file pins torch==2.8.0 for the training stack,
 # and vLLM 0.20.1 hard-pins torch==2.11.0 / torchvision==0.26.0 / torchaudio==2.11.0, so the two
 # cannot resolve together -- pip reports ResolutionImpossible. The split is the point: our own
-# runs trained on a host venv and benchmarked inside a container. See the README.
+# runs trained on a host env and benchmarked inside a container. See the header of environment.yml.
 #
 # The versions below were READ OFF the image the paper's benchmark ran in
 # (docker://potpov/sketch-vllm:v4): python 3.12, torch 2.11.0+cu130. They are not guesses.

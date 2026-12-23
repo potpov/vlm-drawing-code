@@ -2,8 +2,8 @@
 #
 #   docker build -f containers/Dockerfile.train -t whiteboardai-train .
 #
-# SFT DOES NOT NEED THIS IMAGE. The paper's SFT ran in a host venv on torch 2.8 -- that is
-# requirements/train.txt, and slurm/01_sft.sbatch expects exactly that.
+# SFT DOES NOT NEED THIS IMAGE. The paper's SFT ran in a host conda env on torch 2.8 -- that is
+# environment.yml plus requirements/train.txt, and slurm/01_sft.sbatch expects exactly that.
 # This image reproduces the DISTILLATION container, which is a different stack: Ubuntu 22.04,
 # CUDA 13.0.2, Python 3.12, torch 2.11.0+cu130, vLLM 0.20.1, trl from main. The versions come
 # from reading that image, not from a resolve.
