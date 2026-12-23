@@ -88,7 +88,15 @@ echo "data  : $DATA"
 echo "run   : $RUN_NAME   eval_samples=$EVAL_SAMPLES   tensor_parallel=$TP"
 echo "out   : $WBAI_OUTPUT_ROOT"
 
-srun whiteboard-benchmark \
+# The package can be on PYTHONPATH without being pip-installed (that is the case inside the
+# published image), so the console script is not guaranteed to exist.
+if command -v whiteboard-benchmark >/dev/null 2>&1; then
+    CLI=(whiteboard-benchmark)
+else
+    CLI=(python -m whiteboard.cli.benchmark)
+fi
+
+$(wbai_launcher) "${CLI[@]}" \
     --model_path "$MODEL_PATH" \
     --model_class "$MODEL_CLASS" \
     --data_path "$DATA" \

@@ -53,6 +53,15 @@ export CONTAINER_MOUNTS="${CONTAINER_MOUNTS:-}"   # e.g. "/scratch:/scratch"; th
 mkdir -p "$LOGDIR"
 
 # `sbatch` fragments the scripts below reuse.
+# How to start the job step. Inside a container there is no Slurm client at all, and under
+# `srun ... <script>` the step already exists -- in both cases srun must not be called again.
+# Prints nothing when the caller should run the command directly.
+wbai_launcher() {
+    if command -v srun >/dev/null 2>&1 && [[ -z "${SLURM_STEP_ID:-}" ]]; then
+        echo srun
+    fi
+}
+
 # pyxis/Enroot flags for one of the images above. $1 = image, $2 = a name to unpack under.
 # Passing a name matters: without it some sites re-unpack a multi-GB image for every job,
 # which costs ~20 minutes before anything starts.

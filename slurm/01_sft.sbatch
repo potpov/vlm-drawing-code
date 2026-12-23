@@ -66,7 +66,7 @@ if [[ -z "${ACCEL_CONFIG:-}" ]]; then
 fi
 echo "accel   : $ACCEL_CONFIG"
 
-srun accelerate launch \
+$(wbai_launcher) accelerate launch \
     --config_file "$ACCEL_CONFIG" \
     --num_processes "$NPROC" \
     -m whiteboard.cli.sft \
