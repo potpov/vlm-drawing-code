@@ -1,6 +1,6 @@
 <div align="left">
 
-# ✏️ Measuring and Improving Drawing Abilities in Vision-Language Models through the Lens of Human Cognition
+## Measuring and Improving Drawing Abilities in Vision-Language Models through the Lens of Human Cognition
 
 <p align="left">
   Marco Cipriano<sup>1</sup>,
