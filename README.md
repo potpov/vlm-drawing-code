@@ -98,19 +98,18 @@ python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
     --model_class Qwen3-VL-Instruct --out data/training_tasks --workers 32
 ```
 
-`--tasks` selects what is downloaded, the benchmark or the training mixture; without it both are.
-`--raw_only` skips the tokenized layer, which the benchmark does not need.
+`--tasks` selects what to download between the benchmark and the training mixture (default is
+both). `--raw_only` skips tokenization (needed by the SFT stage).
 
-SFT does need that layer, so tokenize the training mixture with `prepare_data.py` for the backbone
-you intend to train:
+After download, you can tokenize the data using:
 
 ```bash
 python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
     --model_class Gemma4 --out data/training_tasks --workers 32
 ```
 
-The data is downloaded to `WBAI_DATA_ROOT` (default `./data`). Config paths use a `{data_root}`
-placeholder, so no path needs editing.
+The data is downloaded to `WBAI_DATA_ROOT` (default `./data`). `--model_class` switches the
+tokenizer.
 
 ### Layout
 
@@ -142,7 +141,7 @@ drawing-generate --model_class Qwen3-VL-Instruct \
 ```
 
 Each dataset is generated according to a configuration file. See `configs/data/benchmark.yaml`
-for an example. Generation is deterministic given a seed.
+for an example.
 
 ---
 
@@ -172,7 +171,7 @@ PEFT_PATH=runs/DomainAdaptationVLM/my_sft/checkpoint-320 \
     bash slurm/02_distill.sbatch
 ```
 
-The prompts are general reasoning instructions, not drawing tasks (`--draw_samples 0`).
+The prompts are general reasoning instructions, not drawing tasks.
 
 ### Benchmark
 
@@ -188,8 +187,8 @@ drawing-benchmark \
     --use_vllm_offline true --vllm_tensor_parallel_size 4
 ```
 
-Output goes to `runs/<project>/<run_name>/`: `predictions/<mode>__<task>.jsonl` per sample and
-`metrics.json` per task. Set `WANDB_MODE=online` to log to Weights & Biases with rendered images.
+Results are written to `runs/<project>/<run_name>/`. Set `WANDB_MODE=online` to log to Weights &
+Biases with rendered images.
 
 `text_instructed_shapes` and `functions` call a paid API.
 
