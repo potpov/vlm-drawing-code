@@ -88,7 +88,7 @@ docker pull potpov/sketch-vllm:v5-trl-deepspeed   # distillation
 
 ### API keys (optional)
 
-Two of nine benchmark columns are graded by a VLM judge and require API keys. API keys are also
+Two of eight benchmark columns are graded by a VLM judge and require API keys. API keys are also
 required to evaluate commercial models.
 
 ```bash
