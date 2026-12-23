@@ -4,9 +4,8 @@ Marco Cipriano, Hannah Gao, Idan Shenfeld, Gerard de Melo, Antonio Torralba, Yae
 
 [Project page](https://potpov.github.io/vlm-drawing/) · [Models and data](https://huggingface.co/sketchingsquad)
 
-This repository holds the two-stage training recipe (supervised fine-tuning followed by on-policy
-distillation), the generators for the training and benchmark data, the nine-task drawing
-benchmark, and the three released checkpoints.
+This repository contains the two-stage training recipe (supervised fine-tuning and on-policy
+distillation) and the generators for the training and benchmark data.
 
 | | |
 |---|---|
