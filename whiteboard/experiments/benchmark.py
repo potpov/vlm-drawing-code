@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import os
 import shutil
 import subprocess
@@ -288,6 +289,19 @@ def main(config, out_dir):
     unknown = set(eval_samples_overrides) - set(test_paths)
     if unknown:
         raise ValueError(f"eval_samples_overrides references unknown datasets: {sorted(unknown)}")
+    # The data tree is keyed by model_class, so benchmarking a family whose tree was never
+    # prepared fails here. load_dataset's own error names only the missing file, which does
+    # not hint at the fix.
+    missing = {n: p for n, p in test_paths.items() if not Path(p).exists()}
+    if missing:
+        first = sorted(missing)[0]
+        raise FileNotFoundError(
+            f"{len(missing)} of {len(test_paths)} benchmark files are missing for "
+            f"model_class={model_class!r}, e.g. {missing[first]}\n"
+            f"Prepare the tree for this family first:\n"
+            f"  python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench "
+            f"--model_class {model_class} --out <your data root>/benchmark --raw_only"
+        )
     vlm = DatasetDict({
         n: load_dataset("json", data_files={"data": p})["data"]
         for n, p in test_paths.items()

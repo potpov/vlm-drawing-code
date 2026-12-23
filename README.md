@@ -106,16 +106,23 @@ Results are written to `runs/SketchBenchmark/smoke/metrics.json`.
 ### Download
 
 ```bash
-# benchmark: 697 samples
-python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
-    --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only
+# benchmark: 697 samples, ~2 MB
+BENCH=tu_sketch_completion,sketch_completion_with_points,complete_polygons_randomCenter,draw_common_objects,shape_arrangements,text_instructed_shapes,plot_functions,trace_complex_osterrieth,trace_complex_bender
 
-# training mixture: 82,791 samples
+python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+    --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only --tasks "$BENCH"
+
+# training mixture: 82,791 samples, 419 MB
 python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
     --model_class Qwen3-VL-Instruct --out data/training_tasks --workers 32
 ```
 
-`--raw_only` skips the tokenized layer, which the benchmark does not need.
+Without `--tasks` the first command downloads the training mixture too, since both live in one
+dataset repo.
+
+`--raw_only` skips the tokenized layer, which the benchmark does not need. The tree is keyed by
+`--model_class`, so prepare it for the family you are going to benchmark: the raw records are the
+same for every family, but `Gemma4` will not read a `Qwen3-VL-Instruct` tree.
 
 Scripts read `WBAI_DATA_ROOT` (default `./data`). Config paths use a `{data_root}` placeholder, so
 no path needs editing.
