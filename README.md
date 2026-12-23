@@ -42,12 +42,12 @@ task space grounded in human cognition and a benchmark of 8 initial drawing task
 fine-tune on simple synthetic drawing tasks, teaching models to place strokes more precisely, with
 improvements also transferring to unseen tasks without any human drawing demonstrations.
 
+<p align="left">
+<img src="figures/teaser.png" alt="Example prompts, the original VLM above and ours below" width="100%">
+</p>
+
 This repository contains the two-stage training recipe used in our work (supervised fine-tuning
 and on-policy distillation) and the generators for the training and benchmark data.
-
-<p align="left">
-<img src="figures/teaser.png" alt="Eight drawing tasks, the original VLM above and ours below" width="100%">
-</p>
 
 </div>
 
