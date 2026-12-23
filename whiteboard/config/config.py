@@ -175,7 +175,7 @@ class ConfigParser:
                 "run_name": self._parse('run_name', "Unnamed-run"),
                 "id": self._parse('id', None),
                 "version": self._parse('version', 1.0),
-                "author": self._parse('author', "Marco"),
+                "author": self._parse('author', None),
                 "eval_samples": self._parse("eval_samples", 100),
                 "skip_fewshot": self._parse('skip_fewshot', False),
             },

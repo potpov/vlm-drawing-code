@@ -278,7 +278,7 @@ def _load_student(model_path, peft_path, attn, grad_ckpt):
         return PeftModel.from_pretrained(student, peft_path, is_trainable=True)
 
     # No adapter given -> fresh LoRA on the base weights. Same shape as the SFT recipe
-    # (pretraining.sh: r16 / alpha16 / all-linear), so a dry run exercises exactly the
+    # (r16 / alpha16 / all-linear), so a dry run exercises exactly the
     # module set a real distillation will train. PEFT zero-initialises lora_B, so the
     # wrapped model is numerically identical to the base model at step 0 -- which is the
     # point: it smoke-tests the whole path (teacher server, student server, weight sync,

@@ -26,5 +26,3 @@ env/cluster.local.sh
 # conda writes this into the repo root while solving the pip section of an environment.yml
 condaenv.*.requirements.txt
 
-# Internal release status: job ids, cluster paths, what is still untested. Not for the public repo.
-docs/RELEASE_CHECKLIST.md

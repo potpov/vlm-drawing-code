@@ -37,23 +37,21 @@ def _is_local_qwen(model_name: str) -> bool:
 
 
 def _autoprobe_nccl_p2p() -> None:
-    """Turn NCCL P2P off on the RTX PRO 6000 nodes, where it hangs the first collective.
+    """Turn NCCL P2P off on RTX PRO 6000 nodes, where it hangs the first collective.
 
-    MEASURED on gx33, 2026-11-15, inside a live allocation holding GPUs 0-3: a bare 4-rank
-    torch all-reduce (`~/tmp/nccl_probe/allreduce.py`) TIMES OUT at 100 s with P2P on and
-    completes in 0.24 s for 64 M floats with `NCCL_P2P_DISABLE=1`. Four vLLM TP4 benchmarks
-    died of it first (3324083, 3324091, 3324051_8, 3324051_9): the workers print
-    `pynccl is using nccl==...` and then spin at 100% GPU / 0% memory-controller / ~100 W with
-    weights never loaded, where a healthy run prints the `custom_all_reduce` warning one second
-    later. It is NOT about the tensor-parallel degree and NOT about whether the four GPUs are
-    socket-local -- a straddling set (IDX 1-2,4-5) and a clean one (IDX 0-3) both hung, alone on
-    the node and sharing it. `pretraining.sh` and `on_policy_distillation.sh` already force the
-    same flag on RTX; this puts the benchmark path on the same footing.
+    Measured on an 8-GPU RTX PRO 6000 node, on GPUs 0-3: a bare 4-rank torch all-reduce times
+    out at 100 s with P2P on and completes in 0.24 s for 64 M floats with `NCCL_P2P_DISABLE=1`.
+    vLLM TP4 dies of the same thing: the workers print `pynccl is using nccl==...` and then
+    spin at 100% GPU / 0% memory-controller / ~100 W with weights never loaded, where a healthy
+    run prints the `custom_all_reduce` warning one second later. It is not about the
+    tensor-parallel degree and not about whether the four GPUs are socket-local -- a straddling
+    set (IDX 1-2,4-5) and a clean one (IDX 0-3) both hung, alone on the node and sharing it.
+    The SFT and distillation paths force the same flag on RTX.
 
-    TP4 did complete with P2P on on gx31/gx32/gx35 (job 3292451), so SHM may cost bandwidth
-    there. Correctness first: set `BENCH_P2P_FORCE=1` to keep P2P on, or `NCCL_P2P_DISABLE=1`
-    to force SHM anywhere. A literal `NCCL_P2P_DISABLE=0` is ignored on purpose -- it is what
-    `xl_benchmark.sh` passes by default (`${NCCL_P2P_DISABLE:-0}`), not a considered choice.
+    Some RTX PRO 6000 nodes do complete TP4 with P2P on, so SHM may cost bandwidth there.
+    Correctness first: set `BENCH_P2P_FORCE=1` to keep P2P on, or `NCCL_P2P_DISABLE=1` to force
+    SHM anywhere. A literal `NCCL_P2P_DISABLE=0` is ignored on purpose: it is a common default
+    rather than a considered choice.
     """
     if os.environ.get("BENCH_P2P_FORCE", "").strip() not in ("", "0"):
         print("[nccl] BENCH_P2P_FORCE set -> leaving P2P enabled", flush=True)
@@ -172,7 +170,7 @@ class Evaluator:
                     # so min() is a no-op there — but it makes a deliberately small
                     # --eval_samples (BENCH_EVAL_SAMPLES smoke tests) actually bound the run.
                     # Without it a 4-sample smoke still evaluated 30-60 samples on every
-                    # training-peek task and timed out (jobs 2490535 / 2490694).
+                    # training-peek task and timed out.
                     eval_samples=min(
                         self.eval_samples_overrides.get(ds_name, self.eval_samples),
                         self.eval_samples,

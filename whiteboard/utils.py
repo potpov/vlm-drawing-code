@@ -161,7 +161,7 @@ def parse_markup(string_xml, query="answer"):
         # cairosvg/path.py the token-spacing loop leaves `letter` bound to "Z", so a non-letter
         # first token matches no branch, the zZ dispatch consumes nothing, and the `while string`
         # loop never shrinks its input — a silent single-core spin with no exception and no
-        # timeout. Job 2495089_28 burned 4h20m of 4 idle GPUs on one such prediction
+        # timeout. One such prediction burned 4 h 20 m of four idle GPUs
         # (`<path d="192 128 L 192 256"/>`, the model dropped the M). Drop the path like an
         # empty `d`; the other paths in the same answer still render.
         if values and values[0] not in ("M", "L", "C", "Z"):

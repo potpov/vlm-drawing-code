@@ -100,7 +100,7 @@ LOCAL_QWEN_MODEL = "Qwen/Qwen3-VL-32B-Instruct"
 # fast-path, which does a bare `'...' + messages[0]['content'] + '...'` with no
 # `is string` guard and so raises `TypeError: can only concatenate str (not
 # "list") to str` on our list-of-parts system turn — at prompt render, AFTER the
-# weights load, which is why three jobs (2490784 / 2497177 / 2497909) read as
+# weights load, which is why three benchmark runs read as
 # model failures. The body loop below is already list-aware and is what the
 # model ships; it is also character-identical to InternVL3.5-8B's whole template
 # (which is why 3.5 runs clean on "openai"), and for a plain-string system turn
@@ -184,7 +184,7 @@ _MODEL_SPECS = [
     # contains neither "qwen3.5" (the dot is gone) nor "qwen3-vl", so without this row it would
     # fall through to the historical float16 default on bf16-native weights. Mirrors the
     # ("qwen38", ...) row exactly, and for the same two reasons:
-    #   dtype bfloat16 — the merge writes bf16 (MERGE_DTYPE in pretraining.sh case 30).
+    #   dtype bfloat16 — the merge writes bf16.
     #   thinking None  — deliberately NOT the raw model's True. Our SFT data is tokenized with
     #                    enable_thinking=False and supervises a BARE <answer>, so the fine-tuned
     #                    model is an instruct-style emitter; let the name/source_adapter_config
@@ -196,14 +196,14 @@ _MODEL_SPECS = [
     ("qwen2-vl",        {"thinking": False, "dtype": "bfloat16"}),
     # InternVL3.5 post-trains a reasoning mode and emits <think> UNPROMPTED — its chat
     # template does not prefill the tag, so nothing in the prompt reveals this. Measured
-    # on smoke job 2490536: 77/77 predictions opened <think>, 0 ever closed it, every one
+    # in a smoke run: 77/77 predictions opened <think>, 0 ever closed it, every one
     # burning the full 6000-token instruct budget inside the reasoning block => 0 parseable
     # answers on every task. Must precede the generic "internvl" entry (first match wins);
     # plain InternVL3 (the *-hf ids) is genuinely non-thinking.
     ("internvl3_5",     {"thinking": True,  "dtype": "bfloat16"}),
     ("internvl3.5",     {"thinking": True,  "dtype": "bfloat16"}),
     # The ORIGINAL-format InternVL3 release (no `-hf`) needs a chat-template override,
-    # NOT a content-format one. `content_format: "auto"` was tried first (job 2497909) on
+    # NOT a content-format one. `content_format: "auto"` was tried first, on
     # the theory that the template wanted flat strings; vLLM read the template, correctly
     # answered "openai", and the render crashed exactly as before. The template is in fact
     # list-aware everywhere EXCEPT its system fast-path -- see _INTERNVL_CHATML_TEMPLATE.
@@ -224,8 +224,8 @@ _MODEL_SPECS = [
     # Matched on the thinking variants only — `GLM-4.1V-9B-Base` is NOT one.
     #
     # WHY THIS FAMILY NEEDS A `sampling` ENTRY (settled 2026-09-02 over four smokes).
-    # GLM-4.6V-Flash scored 0.0 on every metric of every task in 2501501 / 2501647 /
-    # 2501749, and again in 2502662. The cause is NOT the SVG parser, the format example
+    # GLM-4.6V-Flash scored 0.0 on every metric of every task in the first three, and
+    # again in the fourth. The cause is NOT the SVG parser, the format example
     # (verified present in the rendered prompt), or the `<|begin_of_box|>` tokens — the
     # first diagnosis blamed those and was WRONG: stripping them offline over all 96
     # stored predictions recovered exactly ZERO extra parses (2 -> 2 of 32).
@@ -241,7 +241,7 @@ _MODEL_SPECS = [
     # (`d="` never closed in 13/16 predictions, a median of ONE clean M/L pair) is a
     # SYMPTOM of that, not an independent bug.
     #
-    # 2502662 also proved what does NOT work: `repetition_penalty=1.1` alone, while still
+    # The fourth smoke also proved what does NOT work: `repetition_penalty=1.1` alone, while still
     # greedy, does not stop the loop forming, and vLLM's `repetition_detection` fires on
     # the THINK loop and ends the request before any answer at all (killed inside
     # `<think>` 0/32 -> 27/32, `<answer>` emitted 26/32 -> 5/32). Do not re-add detection
@@ -386,9 +386,9 @@ def _resolve_model_sampling(model_name: str) -> dict:
     token cap), which scores 0 and reads as "this model cannot draw".
 
     Returned as one dict and applied as one unit — these values were tuned together and
-    picking a subset is what produced three failed smokes: 2501501 used none of them,
-    2501647 set temperature+top_p but left top_k and repetition_penalty at vLLM defaults,
-    and 2502662 set repetition_penalty but stayed greedy. BENCH_IGNORE_MODEL_SAMPLING=1
+    picking a subset is what produced three failed smokes: one used none of them,
+    one set temperature+top_p but left top_k and repetition_penalty at vLLM defaults,
+    and one set repetition_penalty but stayed greedy. BENCH_IGNORE_MODEL_SAMPLING=1
     restores plain greedy for a controlled pre-fix reproduction."""
     if os.environ.get("BENCH_IGNORE_MODEL_SAMPLING") == "1":
         return {}
@@ -437,7 +437,7 @@ def _strip_special_tokens(text: str, model_name: str) -> str:
     GLM emits `<|begin_of_box|>`/`<|end_of_box|>` around its final answer; they are
     not part of the SVG and they collide with the `<answer>` wrapper we ask for.
     Stripping is cosmetic — it recovers no parses on its own (verified offline on the
-    2501501/2501647/2501749 predictions: 2 -> 2 of 32) — but it keeps the stored
+    stored predictions: 2 -> 2 of 32) — but it keeps the stored
     predictions and the `<answer>` count honest for the next person reading them."""
     for tok in _model_spec(model_name).get("strip_tokens", ()):
         text = text.replace(tok, "")
@@ -597,7 +597,7 @@ def _dynamic_rope_override(model_name: str, max_model_len: int):
 
     So vLLM ran the model at 3.05x its trained rope base at every position, which is why
     InternVL3-38B emitted multilingual token soup on EVERY task — image-conditioned and
-    text-only alike, at TP=2 and TP=4 (jobs 2491393 / 2490784). It is the only family in
+    text-only alike, at TP=2 and TP=4. It is the only family in
     the sweep with `rope_type: "dynamic"`; every model that produced sane output uses
     "default" (Qwen mrope) or "linear" (Gemma-3).
 
@@ -1117,7 +1117,7 @@ def _warn_if_thinking_misconfigured(results, model_name):
     generation burns the whole GENERAL_MAX_TOKENS budget inside the reasoning block
     and never reaches an `<answer>` — scoring 0 on every task. That reads as "this
     model cannot draw" rather than as a misconfiguration, which is the whole danger.
-    Observed on InternVL3.5 (smoke 2490536: 77/77 unterminated) and predicted for
+    Observed on InternVL3.5 (77/77 unterminated in a smoke run) and predicted for
     Qwen3.8 by its prefilled template.
 
     Only meaningful when we are NOT already in thinking mode — there vLLM forces the

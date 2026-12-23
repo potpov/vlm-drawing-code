@@ -79,7 +79,8 @@ def resolve_asset_path(path) -> Path:
     this repository stored an absolute path to the machine that made them, and the published
     dataset carries some of those in ``scoring_meta``. The bundled copy is the same file, so
     resolving to it keeps that data scoreable instead of raising FileNotFoundError on a
-    directory that only existed on our cluster. An ambiguous name is left alone, so the caller
+    directory that only existed on the machine that made them. An ambiguous name is left
+    alone, so the caller
     still fails with the path it actually asked for.
     """
     p = Path(path)
