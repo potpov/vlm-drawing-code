@@ -90,10 +90,10 @@ echo "out   : $WBAI_OUTPUT_ROOT"
 
 # The package can be on PYTHONPATH without being pip-installed (that is the case inside the
 # published image), so the console script is not guaranteed to exist.
-if command -v whiteboard-benchmark >/dev/null 2>&1; then
-    CLI=(whiteboard-benchmark)
+if command -v drawing-benchmark >/dev/null 2>&1; then
+    CLI=(drawing-benchmark)
 else
-    CLI=(python -m whiteboard.cli.benchmark)
+    CLI=(python -m vlm_drawing.cli.benchmark)
 fi
 
 $(wbai_launcher) "${CLI[@]}" \

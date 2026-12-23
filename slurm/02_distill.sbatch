@@ -160,7 +160,7 @@ wait_healthy STUDENT "$STUDENT_PORT" "$STUDENT_PID" "$LOGS/vllm_student.log" || 
 CUDA_VISIBLE_DEVICES=2 accelerate launch \
     --config_file configs/accelerate/accelerate_single.yaml \
     --num_processes=1 --main_process_port="$ACCEL_PORT" \
-    -m whiteboard.cli.distill \
+    -m vlm_drawing.cli.distill \
         --model "$MODEL" \
         --peft_path "$PEFT_PATH" \
         --teacher_url "http://127.0.0.1:${TEACHER_PORT}" \

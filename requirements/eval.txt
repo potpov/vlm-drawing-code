@@ -40,9 +40,9 @@ matplotlib==3.10.9
 beautifulsoup4==4.14.3
 
 # --- accelerate is NOT optional here ---
-# whiteboard/evaluation/wandb_callback.py and distributed_inference.py both import PartialState
+# vlm_drawing/evaluation/wandb_callback.py and distributed_inference.py both import PartialState
 # at module level, and the benchmark entry point imports them, so without accelerate
-# `whiteboard-benchmark` fails at import. peft is imported lazily, inside
+# `drawing-benchmark` fails at import. peft is imported lazily, inside
 # commercials_inference.py, only when the model being benchmarked is an unmerged LoRA adapter --
 # the published checkpoints are merged, but benchmarking your own SFT output needs it.
 # Both are present in the paper's benchmark image at these versions.

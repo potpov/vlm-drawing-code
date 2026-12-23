@@ -19,7 +19,7 @@ export GRES_BENCH="${GRES_BENCH:-gpu:4}"      # benchmark: tensor-parallel vLLM
 export GRES_CPU="${GRES_CPU:-}"               # data generation is CPU-only
 export CONSTRAINT="${CONSTRAINT:-}"           # e.g. "GPU_SKU:H100"; empty means no constraint
 export EXCLUDE_NODES="${EXCLUDE_NODES:-}"     # comma-separated node list, or empty
-export LOGDIR="${LOGDIR:-$HOME/whiteboardai-logs}"
+export LOGDIR="${LOGDIR:-$HOME/vlm-drawing-logs}"
 
 # --- Repo and environment ------------------------------------------------------------------
 export REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -31,7 +31,7 @@ export WBAI_EVAL_ENV="${WBAI_EVAL_ENV:-vlm-drawing}"   # environment-eval.yml â€
 # created it; the benchmark launcher checks for vLLM and says so if it is missing.
 
 # --- Data and outputs ----------------------------------------------------------------------
-# Read by whiteboard/paths.py; every config path uses the {data_root} placeholder.
+# Read by vlm_drawing/paths.py; every config path uses the {data_root} placeholder.
 export WBAI_DATA_ROOT="${WBAI_DATA_ROOT:-$REPO_ROOT/data}"
 export WBAI_OUTPUT_ROOT="${WBAI_OUTPUT_ROOT:-$REPO_ROOT/runs}"
 

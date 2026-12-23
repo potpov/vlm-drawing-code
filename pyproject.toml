@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "whiteboardai"
+name = "vlm-drawing"
 version = "0.1.0"
-description = "Teaching vision-language models to draw SVG on a whiteboard: dataset factory, SFT, on-policy distillation and benchmark."
+description = "Teaching vision-language models to draw SVG on a vlm_drawing: dataset factory, SFT, on-policy distillation and benchmark."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 keywords = ["vision-language-model", "svg", "sketch", "distillation", "benchmark"]
@@ -21,13 +21,13 @@ classifiers = [
 dependencies = []
 
 [project.scripts]
-whiteboard-generate = "whiteboard.data.generate:main"
-whiteboard-sft = "whiteboard.cli.sft:main"
-whiteboard-distill = "whiteboard.cli.distill:main"
-whiteboard-benchmark = "whiteboard.cli.benchmark:main"
+drawing-generate = "vlm_drawing.data.generate:main"
+drawing-sft = "vlm_drawing.cli.sft:main"
+drawing-distill = "vlm_drawing.cli.distill:main"
+drawing-benchmark = "vlm_drawing.cli.benchmark:main"
 
 [tool.setuptools.packages.find]
-include = ["whiteboard*"]
+include = ["vlm_drawing*"]
 
 [tool.setuptools.package-data]
-whiteboard = ["py.typed"]
+vlm_drawing = ["py.typed"]

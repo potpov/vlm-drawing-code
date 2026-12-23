@@ -44,7 +44,7 @@ echo "model class : $MODEL_CLASS"
 echo "output      : $WBAI_DATA_ROOT"
 echo "extra       : ${EXTRA_ARGS:-<none>}"
 
-srun whiteboard-generate \
+srun drawing-generate \
     --model_class "$MODEL_CLASS" \
     --data_config "$CONFIG" \
     --output_dir "$WBAI_DATA_ROOT" \

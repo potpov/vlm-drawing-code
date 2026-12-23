@@ -8,13 +8,13 @@ data" and "I can train". It writes the layout every config in ``configs/manifest
         <split>.json              raw records, image paths rewritten to the local copies
         images/<split>_<id>.png
         tokenised_<split>/<id>.pt pre-tokenized samples for ONE model family
-        <split>_indexes.json      what whiteboard/data/dataloader.py:PTDataset reads
+        <split>_indexes.json      what vlm_drawing/data/dataloader.py:PTDataset reads
         stats.txt                 sequence-length distribution, handy for --max_seq_length
 
 WHICH MODEL FAMILY, AND WHY IT MATTERS. A ``.pt`` sample holds token ids and pixel tensors
 produced by one specific processor. Two families' ids mean different tokens and nothing raises if
 you mix them -- the loss simply trains on nonsense. So one tree per ``--model_class``, and the
-manifest's ``{model_class}`` placeholder selects it. ``whiteboard/data/model_families.py`` lists
+manifest's ``{model_class}`` placeholder selects it. ``vlm_drawing/data/model_families.py`` lists
 the families and explains how to add one.
 
 DISK. The tokenized layer is large: budget roughly 500x the raw size for the training mixture
@@ -50,12 +50,12 @@ from datasets import get_dataset_config_names, load_dataset, load_from_disk
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from whiteboard.data.dataset_utils import (  # noqa: E402
+from vlm_drawing.data.dataset_utils import (  # noqa: E402
     SketchBenchmarkSample,
     format_data,
     pre_tokenize_as_chat,
 )
-from whiteboard.data.model_families import get_model_family  # noqa: E402
+from vlm_drawing.data.model_families import get_model_family  # noqa: E402
 
 SAMPLE_FIELDS = {f for f in SketchBenchmarkSample.__dataclass_fields__}
 SPLITS = ("train", "validation", "test")
@@ -173,7 +173,7 @@ def main() -> None:
     src.add_argument("--dataset", help="Hugging Face dataset repo id")
     src.add_argument("--from_disk", help="directory written by export_hf_dataset.py --out")
     ap.add_argument("--model_class", required=True,
-                    help="model family to tokenize for (whiteboard/data/model_families.py)")
+                    help="model family to tokenize for (vlm_drawing/data/model_families.py)")
     ap.add_argument("--out", required=True, help="tree root to write, e.g. data/training_tasks")
     ap.add_argument("--tasks", default=None, help="comma-separated subset of configs")
     ap.add_argument("--raw_only", action="store_true",

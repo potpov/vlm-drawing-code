@@ -63,7 +63,7 @@ cp .env.example .env
 ### Verify
 
 ```bash
-python -c "import whiteboard; print('ok')"
+python -c "import vlm_drawing; print('ok')"
 python -c "import torch, vllm; print(torch.__version__, vllm.__version__)"   # benchmark env
 # expected: 2.11.0+cu130 (or another cu13 build) and 0.20.1
 ```
@@ -71,7 +71,7 @@ python -c "import torch, vllm; print(torch.__version__, vllm.__version__)"   # b
 You can run the pipeline on a small model to confirm generation, rendering and scoring work:
 
 ```bash
-whiteboard-benchmark \
+drawing-benchmark \
     --model_path Qwen/Qwen3-VL-2B-Instruct --model_class Qwen3-VL-Instruct \
     --data_path configs/manifests/table1_no_judge.yaml \
     --eval_samples 8 --run_name smoke \
@@ -132,11 +132,11 @@ yourself.
 
 ```bash
 # benchmark: 697 records, ~10 minutes
-whiteboard-generate --model_class Qwen3-VL-Instruct \
+drawing-generate --model_class Qwen3-VL-Instruct \
     --data_config configs/data/benchmark.yaml
 
 # training mixture: 82,791 records (these three flags are not defaults)
-whiteboard-generate --model_class Qwen3-VL-Instruct \
+drawing-generate --model_class Qwen3-VL-Instruct \
     --data_config configs/data/train_mixture.yaml \
     --augment_prompts --reasoning_text --augmented_bank v3
 ```
@@ -153,7 +153,7 @@ for an example. Generation is deterministic given a seed.
 Run in the Python environment.
 
 ```bash
-whiteboard-sft \
+drawing-sft \
     --model_path Qwen/Qwen3-VL-32B-Instruct \
     --model_class Qwen3-VL-Instruct \
     --data_path configs/manifests/sft_mixture.yaml \
@@ -180,7 +180,7 @@ Run in the benchmark container. Tested with the released checkpoints, open-weigh
 commercial APIs.
 
 ```bash
-whiteboard-benchmark \
+drawing-benchmark \
     --model_path sketchingsquad/drawing-qwen3-vl-32b \
     --model_class Qwen3-VL-Instruct \
     --data_path configs/manifests/table1.yaml \
@@ -235,10 +235,10 @@ processor = AutoProcessor.from_pretrained("sketchingsquad/drawing-qwen3-vl-32b")
 ```
 
 The models output polyline drawing commands as SVG `<path>` elements inside an `<answer>` block.
-`whiteboard.utils.parse_markup` is responsible for extraction,
-`whiteboard.evaluation.rendering_fn` for rasterization.
+`vlm_drawing.utils.parse_markup` is responsible for extraction,
+`vlm_drawing.evaluation.rendering_fn` for rasterization.
 
-To benchmark your own checkpoints, set `whiteboard_model_family` in their `config.json` to one of
+To benchmark your own checkpoints, set `drawing_model_family` in their `config.json` to one of
 the keys in `_MODEL_SPECS`, for example `"qwen3-vl"`. Without it the loader infers the family from
 the model name and may silently pick the wrong dtype or thinking mode.
 
@@ -248,9 +248,9 @@ the model name and may silently pick the wrong dtype or thinking mode.
 
 We encourage extensions to the benchmark.
 
-A task is a single class in `whiteboard/data/tasks/`;
-`whiteboard/data/tasks/trace_complex_bender.py` is a short complete example. Register it in
-`whiteboard/data/generate.py` and add a block to a data config, and it generates, scores and
+A task is a single class in `vlm_drawing/data/tasks/`;
+`vlm_drawing/data/tasks/trace_complex_bender.py` is a short complete example. Register it in
+`vlm_drawing/data/generate.py` and add a block to a data config, and it generates, scores and
 reports alongside the existing tasks.
 
 ---

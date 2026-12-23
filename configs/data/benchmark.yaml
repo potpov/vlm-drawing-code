@@ -19,7 +19,7 @@
 #                                                                  ---
 #                                                                  697
 #
-# Generate with:  whiteboard-generate --model_class Qwen3-VL-Instruct --data_config configs/data/benchmark.yaml
+# Generate with:  drawing-generate --model_class Qwen3-VL-Instruct --data_config configs/data/benchmark.yaml
 # CPU only, minutes. Two tasks pull from the Hugging Face Hub the first time:
 # `sketchingsquad/TU_partial` (sketch completion) and `sketchingsquad/QuickdrawHDexamples`
 # (draw objects).

@@ -11,7 +11,7 @@
 #                                                                                   82,791
 #
 # Generate with:
-#   whiteboard-generate --model_class Qwen3-VL-Instruct \
+#   drawing-generate --model_class Qwen3-VL-Instruct \
 #       --data_config configs/data/train_mixture.yaml \
 #       --augment_prompts --reasoning_text --augmented_bank v3
 #

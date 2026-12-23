@@ -55,7 +55,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoProcessor
 
-from whiteboard.gemma4_utils import backfill_kv_shared_tensors, carry_image_budget
+from vlm_drawing.gemma4_utils import backfill_kv_shared_tensors, carry_image_budget
 
 # The model class is resolved from the BASE MODEL'S OWN CONFIG, not from what happens to
 # be importable. The previous logic was an ImportError chain that pinned

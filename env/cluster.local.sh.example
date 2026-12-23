@@ -20,9 +20,9 @@ export GRES_BENCH="${GRES_BENCH:-gpu:4}"             # tensor-parallel inference
 # --- paths -----------------------------------------------------------------------------------
 # Put these on a SHARED filesystem. A node-local path such as /tmp is invisible to the compute
 # node and the job dies without writing a log.
-export WBAI_DATA_ROOT="${WBAI_DATA_ROOT:-$HOME/whiteboardai-data}"
-export WBAI_OUTPUT_ROOT="${WBAI_OUTPUT_ROOT:-$HOME/whiteboardai-runs}"
-export LOGDIR="${LOGDIR:-$HOME/whiteboardai-logs}"
+export WBAI_DATA_ROOT="${WBAI_DATA_ROOT:-$HOME/vlm-drawing-data}"
+export WBAI_OUTPUT_ROOT="${WBAI_OUTPUT_ROOT:-$HOME/vlm-drawing-runs}"
+export LOGDIR="${LOGDIR:-$HOME/vlm-drawing-logs}"
 
 # --- environments ----------------------------------------------------------------------------
 export CONDA_SH="${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}"

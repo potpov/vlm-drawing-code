@@ -24,7 +24,7 @@ pyyaml==6.0.2
 tqdm==4.67.1
 regex==2026.2.28
 protobuf==5.29.6
-# parse_markup (whiteboard/utils.py) parses model output with BeautifulSoup, so this is a
+# parse_markup (vlm_drawing/utils.py) parses model output with BeautifulSoup, so this is a
 # core dependency of generation, training and scoring alike -- not an eval-only one.
 beautifulsoup4==4.13.4
 # Core, despite looking like plotting/eval extras:

@@ -69,7 +69,7 @@ echo "accel   : $ACCEL_CONFIG"
 $(wbai_launcher) accelerate launch \
     --config_file "$ACCEL_CONFIG" \
     --num_processes "$NPROC" \
-    -m whiteboard.cli.sft \
+    -m vlm_drawing.cli.sft \
         --model_path "$MODEL_PATH" \
         --model_class "$MODEL_CLASS" \
         --data_path "$DATA" \
