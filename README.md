@@ -197,6 +197,8 @@ Output goes to `runs/<project>/<run_name>/`: `predictions/<mode>__<task>.jsonl` 
 
 `text_instructed_shapes` and `functions` call a paid API.
 
+Our checkpoints were distilled on thinking prompts, so benchmark them with `BENCH_IS_THINKING=1`.
+
 ### SLURM
 
 Each stage can be run as a SLURM job with the scripts in `slurm/`. Set your partition, account and
