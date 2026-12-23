@@ -39,7 +39,7 @@
 
 Our work studies drawing as a general-purpose capability of vision-language models, through a task
 space grounded in human cognition and a benchmark of 8 initial drawing tasks across it. We
-fine-tune on simple synthetic drawing tasks and teach models to place strokes more precisely, with
+fine-tune on simple synthetic drawing tasks, teaching models to place strokes more precisely, with
 improvements also transferring to unseen tasks without any human drawing demonstrations. This
 repository contains the two-stage training recipe (supervised fine-tuning and on-policy
 distillation) and the generators for the training and benchmark data.
