@@ -17,7 +17,7 @@
 #
 # BEFORE YOU SUBMIT, the tokenized tree must exist for this MODEL_PATH's family -- either
 # `sbatch slurm/00_generate_data.sbatch` with CONFIG=configs/data/train_mixture.yaml, or
-# `python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench --model_class <family>`.
+# `python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data --model_class <family>`.
 # A missing index file fails immediately rather than part-way through, so a dry run is cheap.
 set -euo pipefail
 

@@ -34,7 +34,7 @@ USAGE
 
     # the whole benchmark, pushed
     python scripts/export_hf_dataset.py --tree data/benchmark --model_class Qwen3-VL-Instruct \
-        --push_to_hub sketchingsquad/whiteboard-bench
+        --push_to_hub sketchingsquad/vlm-drawing-data
 """
 
 from __future__ import annotations

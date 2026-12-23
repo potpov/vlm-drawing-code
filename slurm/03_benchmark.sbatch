@@ -9,7 +9,7 @@
 # commercial API model. This is the script you want if you are comparing against the paper.
 #
 #   source env/cluster.sh
-#   MODEL_PATH=sketchingsquad/whiteboard-qwen3-vl-32b \
+#   MODEL_PATH=sketchingsquad/drawing-qwen3-vl-32b \
 #     sbatch $(sbatch_common_args "$GRES_BENCH") \
 #            $(sbatch_container_args "$BENCH_IMAGE" sketch-vllm-v4) \
 #            --output="$LOGDIR/%x-%j.out" slurm/03_benchmark.sbatch
@@ -18,7 +18,7 @@
 #   the sbatch_container_args line to run in a conda env with vLLM instead.
 #
 # WHAT IT NEEDS ON DISK: the raw benchmark layer only, which is a few MB.
-#   python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+#   python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
 #       --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only
 #
 # EVAL_SAMPLES defaults to 114, which is the whole benchmark. A smaller value TRUNCATES five of

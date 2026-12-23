@@ -297,7 +297,7 @@ def main(config, out_dir):
             f"{len(missing)} of {len(test_paths)} benchmark files are missing for "
             f"model_class={model_class!r}, e.g. {missing[first]}\n"
             f"Prepare the tree for this family first:\n"
-            f"  python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench "
+            f"  python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data "
             f"--model_class {model_class} --out <your data root>/benchmark --raw_only"
         )
     vlm = DatasetDict({

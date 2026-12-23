@@ -26,11 +26,11 @@ run the benchmark, which reads the raw layer directly -- pass ``--raw_only`` and
 USAGE
 
     # benchmark: raw only, seconds, a few MB
-    python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+    python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
         --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only
 
     # training mixture, tokenized for one backbone
-    python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+    python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
         --model_class Qwen3-VL-Instruct --out data/training_tasks --workers 32
 """
 

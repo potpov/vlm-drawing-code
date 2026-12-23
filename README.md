@@ -20,10 +20,9 @@ benchmark, and the three released checkpoints.
 
 ## 1. Installation
 
-SFT runs on 4 GPUs and takes about 4 h for the 4B backbone, about 19 h for the 27B one.
-On-policy distillation runs on 3 GPUs and takes about 6 h and about 24 h respectively. Data
-generation and scoring run on CPU. The data is on the Hugging Face Hub and has to be tokenized
-for one model family before SFT.
+SFT takes about 6 h on 4 GPUs, on-policy distillation about 9 h on 3 GPUs. Data generation and
+scoring run on CPU. The data is on the Hugging Face Hub and has to be tokenized for one model
+family before SFT.
 
 We used a Python environment for data generation and SFT, and vLLM inside a Docker container for
 the benchmark and for distillation.
@@ -44,19 +43,11 @@ conda env create -f environment.yml
 conda activate whiteboardai && pip install -e .
 ```
 
-With pip instead of conda:
+We recommend also installing flash attention:
 
 ```bash
-python -m pip install torch==2.8.0 torchvision==0.23.0 \
-    --index-url https://download.pytorch.org/whl/cu128     # match your CUDA
-pip install -r requirements/datagen.txt                     # generators and scorers (CPU)
-pip install -r requirements/train.txt                       # adds SFT
-pip install -e .
+pip install flash-attn==2.8.3 --no-build-isolation
 ```
-
-`flash-attn` is not installed by the requirements files, because it compiles against the torch
-already present: `pip install flash-attn==2.8.3 --no-build-isolation`. It is optional; without it
-the code uses sdpa.
 
 ### Docker images
 
@@ -111,11 +102,11 @@ Results are written to `runs/SketchBenchmark/smoke/metrics.json`.
 # benchmark: 697 samples, ~5 MB
 BENCH=tu_sketch_completion,sketch_completion_with_points,complete_polygons_randomCenter,draw_common_objects,shape_arrangements,text_instructed_shapes,plot_functions,trace_complex_osterrieth,trace_complex_bender
 
-python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
     --model_class Qwen3-VL-Instruct --out data/benchmark --raw_only --tasks "$BENCH"
 
 # training mixture: 82,791 samples, 419 MB
-python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
+python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
     --model_class Qwen3-VL-Instruct --out data/training_tasks --workers 32
 ```
 
@@ -210,7 +201,7 @@ commercial APIs.
 
 ```bash
 whiteboard-benchmark \
-    --model_path sketchingsquad/whiteboard-qwen3-vl-32b \
+    --model_path sketchingsquad/drawing-qwen3-vl-32b \
     --model_class Qwen3-VL-Instruct \
     --data_path configs/manifests/table1.yaml \
     --eval_samples 114 \
@@ -268,16 +259,16 @@ All other checkpoints in the paper can be reproduced with `01_sft.sbatch` follow
 
 | backbone | checkpoint | dtype | size |
 |---|---|---|---|
-| Qwen3-VL-32B-Instruct | `sketchingsquad/whiteboard-qwen3-vl-32b` | float16 | 63 GB |
-| Qwen3.5-27B | `sketchingsquad/whiteboard-qwen35-27b` | bfloat16 | 51 GB |
-| Gemma-4-E4B-it | `sketchingsquad/whiteboard-gemma4-e4b` | bfloat16 | 15 GB |
+| Qwen3-VL-32B-Instruct | `sketchingsquad/drawing-qwen3-vl-32b` | float16 | 63 GB |
+| Qwen3.5-27B | `sketchingsquad/drawing-qwen35-27b` | bfloat16 | 51 GB |
+| Gemma-4-E4B-it | `sketchingsquad/drawing-gemma4-e4b` | bfloat16 | 15 GB |
 
 ```python
 from transformers import AutoModelForImageTextToText, AutoProcessor
 
 model = AutoModelForImageTextToText.from_pretrained(
-    "sketchingsquad/whiteboard-qwen3-vl-32b", torch_dtype="auto", device_map="auto")
-processor = AutoProcessor.from_pretrained("sketchingsquad/whiteboard-qwen3-vl-32b")
+    "sketchingsquad/drawing-qwen3-vl-32b", torch_dtype="auto", device_map="auto")
+processor = AutoProcessor.from_pretrained("sketchingsquad/drawing-qwen3-vl-32b")
 ```
 
 The models emit a series of polyline drawing commands as SVG `<path>` elements inside an
@@ -288,7 +279,7 @@ All three are distillation checkpoints, trained on thinking prompts, so benchmar
 thinking enabled:
 
 ```bash
-MODEL_PATH=sketchingsquad/whiteboard-gemma4-e4b BENCH_IS_THINKING=1 \
+MODEL_PATH=sketchingsquad/drawing-gemma4-e4b BENCH_IS_THINKING=1 \
     sbatch ... slurm/03_benchmark.sbatch
 ```
 
