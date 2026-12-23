@@ -28,7 +28,8 @@
   <a href="#-1-installation">Installation</a> •
   <a href="#-2-data">Data</a> •
   <a href="#-3-usage">Usage</a> •
-  <a href="#-4-checkpoints">Checkpoints</a>
+  <a href="#-4-checkpoints">Checkpoints</a> •
+  <a href="#-5-adding-a-task">Contribute</a>
 </p>
 
 ---
@@ -37,14 +38,6 @@ This repository contains the two-stage training recipe (supervised fine-tuning a
 distillation) and the generators for the training and benchmark data.
 
 </div>
-
-| | |
-|---|---|
-| [1. Installation](#-1-installation) | Environments and dependencies |
-| [2. Data](#-2-data) | Download from HF or generate |
-| [3. Usage](#-3-usage) | SFT, distillation, benchmark, SLURM |
-| [4. Checkpoints](#-4-checkpoints) | The released models |
-| [5. Adding a task](#-5-adding-a-task) | |
 
 ---
 
