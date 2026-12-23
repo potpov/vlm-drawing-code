@@ -106,7 +106,7 @@ Results are written to `runs/SketchBenchmark/smoke/metrics.json`.
 ### Download
 
 ```bash
-# benchmark: 697 samples, ~2 MB
+# benchmark: 697 samples, ~5 MB
 BENCH=tu_sketch_completion,sketch_completion_with_points,complete_polygons_randomCenter,draw_common_objects,shape_arrangements,text_instructed_shapes,plot_functions,trace_complex_osterrieth,trace_complex_bender
 
 python scripts/prepare_data.py --dataset sketchingsquad/whiteboard-bench \
