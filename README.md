@@ -20,9 +20,8 @@ benchmark, and the three released checkpoints.
 
 ## 1. Installation
 
-SFT takes about 6 h on 4 GPUs, on-policy distillation about 9 h on 3 GPUs. Data generation and
-scoring run on CPU. The data is on the Hugging Face Hub and has to be tokenized for one model
-family before SFT.
+Data generation and scoring run on CPU. The data is on the Hugging Face Hub and has to be
+tokenized for one model family before SFT.
 
 We used a Python environment for data generation and SFT, and vLLM inside a Docker container for
 the benchmark and for distillation.
@@ -51,25 +50,19 @@ pip install flash-attn==2.8.3 --no-build-isolation
 
 ### Docker images
 
-The images the paper's runs used are published:
-
 ```bash
 docker pull potpov/sketch-vllm:v4                 # benchmark
 docker pull potpov/sketch-vllm:v5-trl-deepspeed   # distillation
 ```
 
-Both carry vLLM 0.20.1 on torch 2.11; the distillation image also carries the `trl` commit the
-distillation trainer needs. `containers/` holds the Dockerfiles for both, if you want to rebuild
-rather than pull.
-
 ### API keys (optional)
+
+Two of nine benchmark columns are graded by a VLM judge and require API keys. API keys are also
+required to evaluate commercial models.
 
 ```bash
 cp .env.example .env
 ```
-
-Two of the nine benchmark columns are graded by a VLM judge and require an API key
-(~150 calls per run). Everything else runs without an account.
 
 ### Verify
 
@@ -79,8 +72,7 @@ python -c "import torch, vllm; print(torch.__version__, vllm.__version__)"   # b
 # expected: 2.11.0+cu130 (or another cu13 build) and 0.20.1
 ```
 
-Run the pipeline on a small model to confirm generation, rendering and scoring work. One GPU, a
-few minutes, no API key:
+You can run the pipeline on a small model to confirm generation, rendering and scoring work:
 
 ```bash
 whiteboard-benchmark \
@@ -110,15 +102,19 @@ python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
     --model_class Qwen3-VL-Instruct --out data/training_tasks --workers 32
 ```
 
-Without `--tasks` the first command downloads the training mixture too, since both live in one
-dataset repo.
+`--tasks` selects what is downloaded, the benchmark or the training mixture; without it both are.
+`--raw_only` skips the tokenized layer, which the benchmark does not need.
 
-`--raw_only` skips the tokenized layer, which the benchmark does not need. The tree is keyed by
-`--model_class`, so prepare it for the family you are going to benchmark: the raw records are the
-same for every family, but `Gemma4` will not read a `Qwen3-VL-Instruct` tree.
+SFT does need that layer, so tokenize the training mixture with `prepare_data.py` for the backbone
+you intend to train:
 
-Scripts read `WBAI_DATA_ROOT` (default `./data`). Config paths use a `{data_root}` placeholder, so
-no path needs editing.
+```bash
+python scripts/prepare_data.py --dataset sketchingsquad/vlm-drawing-data \
+    --model_class Gemma4 --out data/training_tasks --workers 32
+```
+
+The data is downloaded to `WBAI_DATA_ROOT` (default `./data`). Config paths use a `{data_root}`
+placeholder, so no path needs editing.
 
 ### Layout
 
@@ -133,15 +129,10 @@ data/<tree>/<model_class>/<task>/
 The published dataset contains the **raw layer only**. The tokenized layer is rebuilt locally by
 `prepare_data.py`.
 
-| | raw | tokenized, per model family |
-|---|---|---|
-| training mixture | 1.7 GB | ~985 GB |
-| benchmark | ~11 MB | ~5 GB |
+### Create data from scratch
 
-### Generate
-
-All data is procedurally generated. Use this path to support a new backbone, change task
-difficulty, or add a task.
+We host the dataset directly on Hugging Face. We also include the scripts to generate it
+yourself.
 
 ```bash
 # benchmark: 697 records, ~10 minutes
@@ -154,14 +145,8 @@ whiteboard-generate --model_class Qwen3-VL-Instruct \
     --augment_prompts --reasoning_text --augmented_bank v3
 ```
 
-A data config sets the output folder and gives each task its per-split sample counts and
-task-specific parameters. `configs/data/benchmark.yaml` is commented task by task. Generation is
-deterministic given a seed.
-
-`--model_class` selects the tokenizer, and generation writes the tokenized layer that SFT reads,
-so generate with the backbone you intend to train: `Qwen3-VL-Instruct`, `Qwen2.5-VL-Instruct`,
-`Qwen3.8` or `Gemma4`. To convert an existing tree to another family without regenerating, use
-`whiteboard/data/retokenize.py`.
+Each dataset is generated according to a configuration file. See `configs/data/benchmark.yaml`
+for an example. Generation is deterministic given a seed.
 
 ---
 
@@ -184,19 +169,18 @@ the 32B backbone.
 
 ### Distillation
 
-Run in the distillation container. Requires exactly 3 GPUs on one node.
+Run in the distillation container. Requires exactly 3 GPUs of 80 GB or more on one node.
 
 ```bash
 PEFT_PATH=runs/DomainAdaptationVLM/my_sft/checkpoint-320 \
     bash slurm/02_distill.sbatch
 ```
 
-The prompts are general reasoning instructions, not drawing tasks (`--draw_samples 0`). This is
-the configuration used in the paper.
+The prompts are general reasoning instructions, not drawing tasks (`--draw_samples 0`).
 
 ### Benchmark
 
-Run in the benchmark container. Works with the released checkpoints, open-weights backbones and
+Run in the benchmark container. Tested with the released checkpoints, open-weights backbones and
 commercial APIs.
 
 ```bash
@@ -211,15 +195,12 @@ whiteboard-benchmark \
 Output goes to `runs/<project>/<run_name>/`: `predictions/<mode>__<task>.jsonl` per sample and
 `metrics.json` per task. Set `WANDB_MODE=online` to log to Weights & Biases with rendered images.
 
-- `--eval_samples` must be at least 114. It is a per-task cap, so a lower value truncates five of
-  the nine columns and the results are not comparable with the paper.
-- `text_instructed_shapes` and `functions` call a paid API. Use
-  `configs/manifests/table1_no_judge.yaml` to run the seven free columns.
+`text_instructed_shapes` and `functions` call a paid API.
 
 ### SLURM
 
 Each stage can be run as a SLURM job with the scripts in `slurm/`. Set your partition, account and
-GPU resources in `env/cluster.local.sh`, then submit.
+GPU resources in `env/cluster.local.sh` before submitting.
 
 ```bash
 cp env/cluster.local.sh.example env/cluster.local.sh
@@ -235,27 +216,11 @@ sbatch $(sbatch_common_args "$GRES_BENCH") \
        $(sbatch_container_args "$BENCH_IMAGE" sketch-vllm-v4) slurm/03_benchmark.sbatch
 ```
 
-`sbatch_container_args` emits the pyxis flags for one of the published images. The name it takes
-is where the image unpacks: passing one makes it unpack once and be reused, instead of costing
-~20 minutes on every job.
-
-| script | GPUs | measured walltime |
-|---|---|---|
-| `00_generate_data.sbatch` | none | ~10 min benchmark; hours for the mixture |
-| `01_sft.sbatch` | 4 × ≥80 GB | ~18 h, 32B, 2 epochs |
-| `02_distill.sbatch` | exactly 3 | ~14 h, 155 steps |
-| `03_benchmark.sbatch` | 4 (tensor parallel) | 1–7 h |
-
-Each script documents its variables in its header. `sbatch --test-only` validates a submission
-without queueing it.
-
 ---
 
 ## 4. Checkpoints
 
-We publish our three final distilled models, one per backbone, merged from their LoRA adapters.
-All other checkpoints in the paper can be reproduced with `01_sft.sbatch` followed by
-`02_distill.sbatch`.
+We provide our three final distilled models, merged from their LoRA adapters.
 
 | backbone | checkpoint | dtype | size |
 |---|---|---|---|
@@ -271,20 +236,9 @@ model = AutoModelForImageTextToText.from_pretrained(
 processor = AutoProcessor.from_pretrained("sketchingsquad/drawing-qwen3-vl-32b")
 ```
 
-The models emit a series of polyline drawing commands as SVG `<path>` elements inside an
-`<answer>` block. `whiteboard.utils.parse_markup` extracts them;
-`whiteboard.evaluation.rendering_fn` rasterizes them.
-
-All three are distillation checkpoints, trained on thinking prompts, so benchmark them with
-thinking enabled:
-
-```bash
-MODEL_PATH=sketchingsquad/drawing-gemma4-e4b BENCH_IS_THINKING=1 \
-    sbatch ... slurm/03_benchmark.sbatch
-```
-
-Without it they run in instruct mode, where about half the outputs never close `</answer>` and
-the scores mean nothing.
+The models output polyline drawing commands as SVG `<path>` elements inside an `<answer>` block.
+`whiteboard.utils.parse_markup` is responsible for extraction,
+`whiteboard.evaluation.rendering_fn` for rasterization.
 
 To benchmark your own checkpoints, set `whiteboard_model_family` in their `config.json` to one of
 the keys in `_MODEL_SPECS`, for example `"qwen3-vl"`. Without it the loader infers the family from
@@ -300,19 +254,6 @@ A task is a single class in `whiteboard/data/tasks/`;
 `whiteboard/data/tasks/trace_complex_bender.py` is a short complete example. Register it in
 `whiteboard/data/generate.py` and add a block to a data config, and it generates, scores and
 reports alongside the existing tasks.
-
-| scorer | use when | reports |
-|---|---|---|
-| `gt_compare` | there is one correct drawing | chamfer distance |
-| `gt_compare_with_bg` | the stimulus is part of the answer and must be redrawn | chamfer + match accuracy |
-| `Classify_shape_and_position` | tailored for shape arrangement | arrangement accuracy |
-| `CLIPScore` | many drawings are correct, e.g. "draw a cat" | top-1 / top-5 retrieval |
-| `VLM_as_judge` | more complex cases | judged accuracy (paid API) |
-
-`whiteboard-generate --write_examples` renders a few samples per task, input and ground truth side
-by side, into `<output_dir>/examples`. Use it to check the reference drawing before submitting.
-
-Open a pull request with the task module, its config block and a rendered example.
 
 ---
 
